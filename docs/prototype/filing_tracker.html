@@ -155,6 +155,8 @@ td .linkish.change { font-size: 0.78rem; margin-left: 6px; min-height: 24px; }
 /* While a suggestion shows, its own label says where it came from. */
 .ai-line:has(+ .suggest:not([hidden])) { display: none; }
 .hint a { color: var(--accent); }
+.connect { margin: 0; padding-left: 1.3em; display: grid; gap: 12px; max-width: 70ch; line-height: 1.5; }
+.connect b { font-weight: 600; }
 .suggest { display: grid; gap: 8px; margin-top: -10px; }
 .suggest .src { color: var(--accent); }
 .suggest ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -336,6 +338,14 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
 }
 @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width 0.3s ease; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Fluid mosaic: what the privacy scrub took out shows as slowly drifting tiles, not as text. */
+.mosaic { --tile: color-mix(in srgb, var(--ink) 26%, transparent); --tile2: color-mix(in srgb, var(--muted) 30%, transparent);
+  display: inline-block; height: 1.05em; vertical-align: -0.18em; border-radius: 2px; background-color: color-mix(in srgb, var(--muted) 16%, transparent);
+  background-image: linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%), linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%),
+    linear-gradient(45deg, var(--tile2) 25%, transparent 25% 75%, var(--tile2) 75%), linear-gradient(45deg, var(--tile2) 25%, transparent 25% 75%, var(--tile2) 75%);
+  background-size: 8px 8px, 8px 8px, 12px 12px, 12px 12px; background-position: 0 0, 4px 4px, 0 0, 6px 6px; }
+@media (prefers-reduced-motion: no-preference) { .mosaic { animation: mosaic-flow 7s ease-in-out infinite alternate; } }
+@keyframes mosaic-flow { to { background-position: 16px 0, 20px 4px, -24px 6px, -18px 12px; } }
 </style>
 
 <a class="skip" href="#main">Skip to main content</a>
@@ -400,13 +410,14 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       <p class="intro">Paste or upload a CSV export. Each reason is sorted into the same problem list.</p>
       <div class="panel">
         <h2 id="h-import">Import a filing export</h2>
-        <p class="hint">Any column names work. A date and a reason are needed; a status column lets accepted filings count. <span id="modelLine">Keyword rules sort the rows here; the <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker">Hugging Face copy</a> adds Kev (AI).</span> <button type="button" class="linkish" id="csvDemo">Try a bigger made-up export</button></p>
+        <p class="hint">Any column names work. A date and a reason are needed; a status column lets accepted filings count. <span id="modelLine">Keyword rules sort the rows here; the <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker">Hugging Face copy</a> adds Kev (AI).</span> <button type="button" class="linkish" id="csvDemo">Try a made-up Odyssey-style export</button> or <button type="button" class="linkish" id="csvDownload">download it</button>. <button type="button" class="linkish" id="connectLink">How it connects to Odyssey</button></p>
         <label class="f">CSV text<textarea id="csvText" rows="12" spellcheck="false"></textarea></label>
         <div class="actions">
           <button class="btn" type="button" id="csvSort">Sort into categories</button>
           <label class="btn secondary" for="csvFile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>Upload a CSV file<input type="file" id="csvFile" class="sr" accept=".csv,text/csv"></label>
           <span class="status" id="csvStatus" role="status"></span>
         </div>
+        <p class="hint" id="privacyNote" hidden></p>
         <details id="colMapBox" hidden>
           <summary id="colMapSum">Columns</summary>
           <div class="fields" id="colMap"></div>
@@ -417,7 +428,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
         <h2>Preview <small id="previewSummary"></small></h2>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Preview of sorted rows">
           <table>
-            <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (as typed)</th><th>Sorted into</th></tr></thead>
+            <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (personal details masked)</th><th>Sorted into</th></tr></thead>
             <tbody id="previewBody"></tbody>
           </table>
         </div>
@@ -426,6 +437,15 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
           <button class="btn" type="button" id="csvOnly">Show these rows on the dashboard</button>
         </div>
         <p class="hint">Rows marked "Needs review" keep that label until a clerk picks a problem. "Change" fixes any listed row by hand, and problems picked by hand stay when the rows are sorted again.</p>
+      </div>
+      <div class="panel plain" id="connect">
+        <h2 tabindex="-1">How it connects to Odyssey</h2>
+        <ol class="connect">
+          <li><b>Today: a CSV export.</b> A clerk pulls a report of sent-back filings from Odyssey (case type, county, file-stamp date, return reason) and loads it here. Names, phone numbers, emails and case numbers are taken out first.</li>
+          <li><b>Next: the court data warehouse.</b> The Indiana Office of Innovation already pulls case data into a warehouse for dashboards. The tracker could read return reasons from there on a schedule.</li>
+          <li><b>Later: a live e-filing link.</b> Through the ECF 5.0 standard that Tyler's eFile follows, or, for protection orders, through the state's own protection order e-filing system.</li>
+        </ol>
+        <p class="hint">Odyssey has no public API, so each step needs the court's approval. The court keeps control of its data.</p>
       </div>
     </section>
 
@@ -628,6 +648,21 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
   // ---------- Helpers ----------
   function $(id) { return document.getElementById(id); }
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) for (var a in attrs) e.setAttribute(a, attrs[a]); if (text != null) e.textContent = text; return e; }
+  // Text with what the privacy scrub took out ([removed], [name], [phone] ...) drawn as a fluid mosaic.
+  var MASK = /\[(?:removed|name|phone|email|case number|number)\]/g;
+  function masked(text) {
+    var f = document.createDocumentFragment(), t = String(text == null ? "" : text), last = 0, m, i = 0;
+    MASK.lastIndex = 0;
+    while ((m = MASK.exec(t))) {
+      if (m.index > last) f.appendChild(document.createTextNode(t.slice(last, m.index)));
+      var w = 3.4 + ((t.length + 3 * i++) % 5) * 0.45;  // a few widths, so a row of masks does not look stamped
+      f.appendChild(el("span", { "class": "mosaic", role: "img", "aria-label": "removed for privacy", title: "Removed for privacy", style: "width:" + w.toFixed(2) + "em" }));
+      last = m.index + m[0].length;
+    }
+    if (last < t.length) f.appendChild(document.createTextNode(t.slice(last)));
+    return f;
+  }
+  function elMasked(tag, attrs, text) { var e = el(tag, attrs); e.appendChild(masked(text)); return e; }
   function fillSelect(sel, values, allLabel) {
     sel.innerHTML = "";
     if (allLabel) sel.appendChild(el("option", { value: "" }, allLabel));
@@ -759,7 +794,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       (r.ai || []).forEach(function (a) {
         li.appendChild(el("div", { "class": "by" }, a.tag + ": suggested by " + (a.by === "model" ? MODEL_NAME : "keyword rules") + ", accepted by the clerk."));
       });
-      if (r.note) li.appendChild(el("div", { "class": "meta" }, "Note: " + r.note));
+      if (r.note) li.appendChild(elMasked("div", { "class": "meta" }, "Note: " + r.note));
       ul.appendChild(li);
     });
   }
@@ -1076,6 +1111,72 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     liveTimer = setTimeout(suggestNow, 700);
   });
 
+  // ----- Privacy scrub on import -----
+  // Columns that hold people or contact details. They are not kept; their values are also taken out of the reasons.
+  var PERSONAL_COL = /name|party|petitioner|respondent|plaintiff|defendant|filer|attorney|lawyer|address|street|phone|email|dob|birth|ssn|social/;
+  var NOT_PERSONAL_COL = /^(formname|casetypename|countyname|courtname|courtlocationname|documentname|filingname)$|(type|role|status|code|kind|count)$/;
+  // Capitalised words that are not taken as a name after a role or title: words the keyword rules and forms use.
+  var NOT_A_NAME = {};
+  ("Signature Signed Unsigned Sign Address Addresses Service Missing Required Needed Needs Provided Not No Fee Fees Waiver Payment Paid " +
+    "Page Pages Scan Form Forms Version Notarized Notary Verified Verification Sworn Incident Incidents Date Dates Detail Details Description " +
+    "Repeated Conduct Pattern Stalking Harassment Support Worksheet Custody Child Children Minor Dissolution Marriage Divorce Order Orders " +
+    "Protective Protection Petition Petitioner Respondent Extend Extension Modify Claim Counterclaim Hearing Request Duplicate Filing Filed " +
+    "Submission Document Documents Exhibit Attachment Lives Is Was Has Did Does Used Wrong Old Outdated Cited Case Unknown Please Call").split(" ")
+    .forEach(function (w) { NOT_A_NAME[w.toLowerCase()] = true; });
+  function notAName(w) { return !!NOT_A_NAME[String(w).replace(/['’]s$/i, "").replace(/\.$/, "").toLowerCase()]; }
+  var SCRUB = [
+    /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,                                                        // email
+    /\b\d{2}[A-Z]\d{2}-\d{4}-[A-Z]{2}-\d{1,6}\b/gi,                                           // Indiana case number
+    /\b\d{3}-\d{2}-\d{4}\b/g,                                                                // social security number
+    /(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\b\d{3}[\s.-])\d{3}[\s.-]\d{4}\b/g,                         // phone
+    /\b(?:dob|d\.o\.b\.?|born|date of birth)\s*:?\s*(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/gi,   // date of birth
+    /\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][a-z]+\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Way|Pl|Place)\b\.?/g   // street address
+  ];
+  // "respondent Dana Whitfield", "Tenant: J. Smith", "Ms. Okafor": the role or title stays and up to three name words
+  // after it go. After a role, a word the rules or forms use ends the name ("Respondent Address missing" is left alone).
+  var ROLE_WORDS = ["petitioner", "respondent", "plaintiff", "defendant", "filer", "tenant", "landlord", "attorney", "child", "minor"]
+    .map(function (w) { return w.replace(/[a-z]/g, function (c) { return "[" + c.toUpperCase() + c + "]"; }); }).join("|");
+  var NAME_WORD = "(?:[A-Z]\\.|[A-Z][A-Za-z'’-]+)";
+  var NAME_AFTER = new RegExp("\\b(?:((?:" + ROLE_WORDS + ")(?:'s)?(?:\\s*:\\s*|\\s+))|((?:Mr|Mrs|Ms|Miss|Mx|Dr|Atty)\\.?\\s+))(" + NAME_WORD + "(?:\\s+" + NAME_WORD + "){0,2})", "g");
+  function hashText(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + "." + t.length; }
+  function escRe(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  // Returns the text with personal details replaced by [removed], and how many were replaced. known holds the
+  // row's values from personal columns. Used only on import; notes typed on the Tag tab use scrub() above.
+  function scrubImport(text, known) {
+    var n = 0;
+    if (!text) return { text: text, n: 0 };
+    SCRUB.forEach(function (re) { text = text.replace(re, function () { n++; return "[removed]"; }); });
+    text = text.replace(NAME_AFTER, function (all, role, title, names) {
+      var parts = names.split(/(\s+)/), cut = 0;  // words at even places, spaces at odd
+      while (cut < parts.length && ((title && cut === 0) || !notAName(parts[cut]))) cut += 2;
+      if (!cut) return all;
+      n++;
+      return (role || title) + "[removed]" + parts.slice(cut - 1).join("");
+    });
+    known.forEach(function (v) {
+      // The whole value in any case, then each capitalised word of it (a surname alone) unless rules or forms use it.
+      text = text.replace(new RegExp("(^|[^A-Za-z])" + escRe(v) + "(?![A-Za-z])", "gi"), function (m, pre) { n++; return pre + "[removed]"; });
+      v.split(/[\s,]+/).filter(function (w) { return /^[A-Z][A-Za-z'’-]{2,}$/.test(w); }).forEach(function (w) {
+        [w, w.toUpperCase()].forEach(function (form) {
+          text = text.replace(new RegExp("(^|[^A-Za-z])" + escRe(form) + "(?![A-Za-z])", "g"), function (m, pre) { n++; return pre + "[removed]"; });
+        });
+      });
+    });
+    return { text: text.replace(/\[removed\](?:[\s,]+\[removed\])+/g, "[removed]"), n: n };
+  }
+  // Odyssey-style case types ("PO - Protective Order", "SC") to the tracker's case types. Others are kept as written.
+  function matchCase(v) {
+    v = (v || "").trim(); if (!v) return "";
+    var lc = v.toLowerCase();
+    for (var i = 0; i < caseNames.length; i++) if (caseNames[i].toLowerCase() === lc) return caseNames[i];
+    if (/^po\b|protective order|order of protection/.test(lc)) return "Protective order";
+    if (/name change|change of name/.test(lc)) return "Name change";
+    if (/^sc\b|small claim/.test(lc)) return "Small claims";
+    if (/^ev\b|evict/.test(lc)) return "Eviction";
+    if (/^(dc|dn|dr)\b|domestic relations|dissolution|family|child support|custody/.test(lc)) return "Family";
+    return v;
+  }
+
   function parseCSV(text) {
     var rows = [], row = [], cur = "", q = false;
     for (var i = 0; i < text.length; i++) {
@@ -1104,11 +1205,11 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
   // The fields the tracker reads, with header names it recognises. Matching ignores case, spaces and punctuation.
   var FIELDS = [
     // Names are in order of preference: a "Rejection Reason" column wins over a "Comments" column wherever they sit.
-    { k: "date", label: "Date sent", need: true, names: ["submitteddate", "datesubmitted", "submissiondate", "submitteddatetime", "datetimesubmitted", "submissiondatetime", "fileddate", "datefiled", "filingdate", "filingdatetime", "submittedat", "receiveddate", "envelopedate", "date", "submitted", "timestamp", "datetime"], part: /date|submitted|submission|filed|timestamp|received/ },
+    { k: "date", label: "Date sent", need: true, names: ["submitteddate", "datesubmitted", "submissiondate", "submitteddatetime", "datetimesubmitted", "submissiondatetime", "filestampdate", "filestamp", "filestamped", "fileddate", "datefiled", "filingdate", "filingdatetime", "submittedat", "receiveddate", "envelopedate", "date", "submitted", "timestamp", "datetime"], part: /date|submitted|submission|filed|timestamp|received/ },
     { k: "time", label: "Time sent", names: ["submittedtime", "timesubmitted", "submissiontime", "filedtime", "timefiled", "time"], part: /time(?!stamp)/ },
     { k: "county", label: "County or court", names: ["county", "countyname", "courtlocation", "courtlocationname", "location", "courtname", "court", "venue"], part: /county|location|court/ },
     { k: "caseType", label: "Case type", names: ["casetype", "casecategory", "casetypename", "category"], part: /casetype|category/ },
-    { k: "form", label: "Form", names: ["form", "formname", "filingcode", "filingtype", "documenttype"], part: /form|filingcode|filingtype|documenttype/ },
+    { k: "form", label: "Form", names: ["form", "formname", "filingcode", "filingtype", "documenttype", "document"], part: /form|filingcode|filingtype|documenttype/ },
     { k: "reason", label: "Reason sent back", need: true, names: ["rejectionreason", "rejectreason", "returnreason", "statusreason", "reason", "reviewercomment", "reviewercomments", "clerknote", "clerkcomment", "comment", "comments", "note", "notes"], part: /reason|comment|note/ },
     { k: "status", label: "Status", names: ["filingstatus", "envelopestatus", "reviewstatus", "status", "outcome", "result", "disposition"], part: /status|outcome|result/ }
   ];
@@ -1239,7 +1340,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     }
   }
   function listed(p) { return p.row < PREVIEW_MAX || p.keep; }
-  function rowName(p) { var r = p.reason.length > 60 ? p.reason.slice(0, 60).trim() + "…" : p.reason; return "row " + (p.row + 1) + ", " + p.date + (p.time ? " " + p.time : "") + ", " + p.county + ", “" + r + "”"; }
+  function rowName(p) { var r = p.reason.replace(MASK, "(removed)"); r = r.length > 60 ? r.slice(0, 60).trim() + "…" : r; return "row " + (p.row + 1) + ", " + p.date + (p.time ? " " + p.time : "") + ", " + p.county + ", “" + r + "”"; }
   // Rows are rebuilt while the model sorts; focus goes back to the same control in the same row.
   function focusSpot() {
     var a = document.activeElement, tr = a && a.closest && a.closest("#previewBody tr");
@@ -1256,18 +1357,18 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     tr.appendChild(el("td", { "class": "num" }, p.date + (p.time ? " " + p.time : "")));
     tr.appendChild(el("td", null, p.county));
     tr.appendChild(el("td", null, p.caseType));
-    tr.appendChild(el("td", { "class": "raw" }, p.reason));
+    tr.appendChild(elMasked("td", { "class": "raw" }, p.reason));
     var td = el("td"); var box = el("div", { "class": "tags" });
     p.tags.forEach(function (t) { box.appendChild(el("span", { "class": "tag" + (t === NEEDS_REVIEW ? " none" : "") }, t)); });
     td.appendChild(box);
     if (p.asking) td.appendChild(el("div", { "class": "by" }, p.thinking != null && MODEL_WRITES ? MODEL_NAME + " is thinking... " + p.thinking + " ▍" : MODEL_NAME + " is choosing a problem..."));
     else if (p.sortedBy === "clerk") td.appendChild(el("div", { "class": "by" }, "Tagged by hand"));
-    else if (p.sortedBy === "model") td.appendChild(el("div", { "class": "by" }, MODEL_NAME + ", " + confWord(p.confidence) + ": because " + p.why + "."));
+    else if (p.sortedBy === "model") td.appendChild(elMasked("div", { "class": "by" }, MODEL_NAME + ", " + confWord(p.confidence) + ": because " + p.why + "."));
     else if (p.sortedBy === "unsure") td.appendChild(el("div", { "class": "by" }, MODEL_NAME + " was not sure"));
     else if (p.why && p.why.length) {
       // A quote of the whole reason only repeats the row, so it is left out.
       var whys = p.why.filter(function (w) { return w !== "the note says “" + p.reason + "”"; });
-      td.appendChild(el("div", { "class": "by" }, "Keyword rules" + (whys.length ? ": because " + whys.join("; ") + "." : "")));
+      td.appendChild(elMasked("div", { "class": "by" }, "Keyword rules" + (whys.length ? ": because " + whys.join("; ") + "." : "")));
     }
     if (p.thought && p.thinking == null) td.appendChild(reasoningBox(p.thought));
     // A clerk fixes a row by hand: "Pick a problem" on a row that needs review, "Change" on the others.
@@ -1385,7 +1486,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     sorting = false;
     var rows = parseCSV($("csvText").value);
     $("csvStatus").className = "status";
-    function fail(msg) { $("csvStatus").className = "status err"; $("csvStatus").textContent = msg; $("previewPanel").hidden = true; pending = []; pendingAccepted = []; }
+    function fail(msg) { $("csvStatus").className = "status err"; $("csvStatus").textContent = msg; $("previewPanel").hidden = true; pending = []; pendingAccepted = []; $("privacyNote").hidden = true; }
     if (rows.length < 2) { $("colMapBox").hidden = true; fail("No rows found. Paste a CSV with a header row and at least one record."); return; }
     var head = rows[0], sig = head.map(normHead).join("|");
     if (keepMap !== true || !colMap || sig !== colHead) { colMap = guessColumns(head); colHead = sig; }
@@ -1393,23 +1494,42 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     if (colMap.date == null) { fail("Pick the column that holds the date each filing was sent."); return; }
     if (colMap.reason == null) { fail("Pick the column that holds the reason a filing was sent back."); return; }
     function cell(r, k) { return colMap[k] == null ? "" : String(r[colMap[k]] || "").trim(); }
+    // Privacy: columns with people or contact details are not kept, and their values plus names after a role or title,
+    // phone numbers, emails and case numbers are taken out of the reason and form text before anything is kept or sent.
+    var picked = {}; Object.keys(colMap).forEach(function (k) { picked[colMap[k]] = true; });
+    var personal = [], notRead = [];
+    head.forEach(function (h, i) {
+      if (picked[i]) return;
+      var nh = normHead(h);
+      if (PERSONAL_COL.test(nh) && !NOT_PERSONAL_COL.test(nh)) { personal.push(i); notRead.push(String(h).trim()); }
+      else if (/number|caseno|^ssn/.test(nh)) notRead.push(String(h).trim());
+    });
+    var removed = 0;
+    var known = [];
+    function clean(text) { var out = scrubImport(text, known); removed += out.n; return out.text; }
     var hadFix = Object.keys(lastFixed), copies = {};
     pending = []; pendingAccepted = []; pendingSkipped = 0; pendingUndecided = 0; editing = null;
     var hasStatus = colMap.status != null;
     rows.slice(1).forEach(function (r) {
       var when = parseWhen(cell(r, "date"));
       if (!when) { pendingSkipped++; return; }
-      var reason = cell(r, "reason");
-      var outcome = hasStatus ? toOutcome(cell(r, "status"), reason) : "Rejected";
+      // The rules read the reason as written, here in the browser; only the cleaned text is kept, shown or sent to the model.
+      known = personal.map(function (i) { return String(r[i] || "").trim(); }).filter(function (v) { return v.length > 2; });
+      var raw = cell(r, "reason"), reason = clean(raw);
+      var outcome = hasStatus ? toOutcome(cell(r, "status"), raw) : "Rejected";
       if (!outcome) { pendingUndecided++; return; }
       // known: the status is known, so the row counts in shares of filings sent. Without a status column only
       // sent-back filings are in the file, and counting them alone would make every share 100%.
-      var rec = { date: when.date, time: (colMap.time != null && parseTime(cell(r, "time"))) || when.time, county: matchCounty(cell(r, "county")) || "Not given", caseType: cell(r, "caseType") || "Not given", form: cell(r, "form"), reason: reason, outcome: outcome, source: "import", known: hasStatus };
+      var rec = { date: when.date, time: (colMap.time != null && parseTime(cell(r, "time"))) || when.time, county: matchCounty(cell(r, "county")) || "Not given", caseType: matchCase(cell(r, "caseType")) || "Not given", form: clean(cell(r, "form")), reason: reason, outcome: outcome, source: "import", known: hasStatus };
       if (outcome === ACCEPTED) { rec.tags = []; pendingAccepted.push(rec); return; }
-      var found = classifyWhy(reason), tags = found.map(function (o) { return o.tag; });
+      var found = classifyWhy(raw), tags = found.map(function (o) { return o.tag; });
       rec.tags = tags.length ? tags : [NEEDS_REVIEW];
-      rec.why = found.map(function (o) { return o.why; });
-      var says = rec.date + "\u0000" + reason;  // the two columns every file has, so matching an optional column again keeps picks
+      // The quote comes from the cleaned text; a problem the cleaned text no longer shows gets no quote.
+      var cleanWhy = {}; classifyWhy(reason).forEach(function (o) { cleanWhy[o.tag] = o.why; });
+      rec.why = found.map(function (o) { return cleanWhy[o.tag] || "the note said so before names were taken out"; });
+      // The two columns every file has, so matching an optional column again keeps picks. The reason as written is
+      // kept only as a hash, so picks stay on their own row even when two cleaned reasons read the same.
+      var says = rec.date + "\u0000" + hashText(raw);
       copies[says] = (copies[says] || 0) + 1;
       rec.src = says + "\u0000" + copies[says]; rec.row = pending.length;
       // review: the rules left it for review. Such rows past the first PREVIEW_MAX are listed a page at a time,
@@ -1420,6 +1540,10 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       pending.push(rec);
     });
     if (!pending.length && !pendingAccepted.length) { fail(pendingUndecided ? "Every row's status says it is not decided yet, so there is nothing to count." : "No rows with a readable date. Dates can look like 2026-09-14 or 9/14/2026."); return; }
+    $("privacyNote").textContent = "Privacy: " + (notRead.length ? notRead.join(", ") + (notRead.length === 1 ? " is" : " are") + " not kept. " : "") +
+      (removed ? removed.toLocaleString() + (removed === 1 ? " name, contact detail or case number was" : " names, contact details or case numbers were") + " taken out of the reasons. " : "No names or contact details were found in the reasons. ") +
+      "Rules can miss a name, so check before sharing.";
+    $("privacyNote").hidden = false;
     // Say what happened to the problems picked by hand, so sorting again never drops them without a word.
     var now = {}; pending.forEach(function (p) { if (p.sortedBy === "clerk") now[fixKey(p)] = true; });
     lastFixed = now;
@@ -1484,7 +1608,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     r.readAsText(f);
     e.target.value = "";
   });
-  $("csvDemo").addEventListener("click", function () { $("csvText").value = demoExport(); pendingName = "the made-up court export"; sortCSV(); });
+  $("csvDemo").addEventListener("click", function () { $("csvText").value = demoExport(); pendingName = "the made-up Odyssey-style export"; sortCSV(); });
   $("csvOnly").addEventListener("click", function () {
     var rows = pending.concat(pendingAccepted);
     if (!rows.length) return;
@@ -1499,35 +1623,60 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     setTimeout(function () { var t = $("dataText"); if (t) t.focus({ preventScroll: true }); }, 0);
   });
 
-  // A made-up export with other column names, accepted filings and times, to try the column matching.
-  // The column names are a guess, not the real format of any court system.
+  // A made-up export shaped like a filing review report a clerk could pull from Odyssey: case type, county,
+  // file-stamp date and time, entered date, status, a free-text return reason, plus a party name and case number
+  // that the privacy scrub keeps out. Mostly protection order petitions. Every name, number and row is made up
+  // (case numbers use court code 00X00, phone numbers 555-01xx); the column names are a guess at Odyssey's.
   function demoExport() {
     var rg = mulberry32(2027);
     function pick(a) { return a[Math.floor(rg() * a.length)]; }
-    var PLACES = [["Marion Superior Court, Civil Division 1", 9, 0.17], ["Marion County Small Claims Court, Center Township", 3, 0.15], ["Lake Superior Court, Civil Division 2", 5, 0.29], ["Lake Circuit Court", 1.5, 0.24], ["Allen Superior Court", 4, 0.14],
-      ["Hamilton Superior Court 3", 3.5, 0.09], ["St. Joseph Probate Court", 1.5, 0.2], ["Saint Joseph Superior Court", 2, 0.21], ["Elkhart Superior Court 2", 2.2, 0.19], ["Porter Superior Court", 1.8, 0.16],
-      ["Vanderburgh Superior Court", 2.2, 0.22], ["Tippecanoe Superior Court 2", 1.8, 0.15], ["Monroe Circuit Court 5", 1.6, 0.12], ["Delaware Circuit Court 4", 1.4, 0.18], ["Madison Circuit Court 6", 1.3, 0.2], ["LaPorte Superior Court 1", 1.1, 0.17]];
-    var KINDS = [["Civil - Small Claims", ["Notice of Claim (Small Claims)", "Counterclaim"], 6, 0.9], ["Protective Order", ["Petition for Order of Protection", "Petition to Extend Order of Protection"], 3, 1.5],
-      ["Domestic Relations", ["Petition for Dissolution of Marriage", "Petition to Modify Child Support"], 4, 1.1], ["Civil - Eviction", ["Answer and Request for Hearing"], 2.5, 1], ["Miscellaneous - Name Change", ["Petition for Change of Name"], 1, 0.75]];
+    var PLACES = [["Marion", 9, 0.17], ["Lake", 6.5, 0.28], ["Allen", 4, 0.14], ["Hamilton", 3.5, 0.09], ["St. Joseph", 3.5, 0.2], ["Elkhart", 2.2, 0.19], ["Porter", 1.8, 0.16],
+      ["Vanderburgh", 2.2, 0.22], ["Tippecanoe", 1.8, 0.15], ["Monroe", 1.6, 0.12], ["Delaware", 1.4, 0.18], ["Madison", 1.3, 0.2], ["LaPorte", 1.1, 0.17]];
+    var KINDS = [["PO - Protective Order", "PO", ["Petition for Order of Protection", "Petition to Extend Order of Protection"], 6, 1.5], ["SC - Small Claims", "SC", ["Notice of Claim", "Counterclaim"], 3, 0.9],
+      ["DC - Domestic Relations with Children", "DC", ["Petition for Dissolution of Marriage", "Petition to Modify Child Support"], 2, 1.1], ["EV - Eviction", "EV", ["Answer and Request for Hearing"], 1.5, 1],
+      ["MI - Miscellaneous (Name Change)", "MI", ["Petition for Change of Name"], 0.7, 0.75]];
+    var FIRST = ["Jordan", "Avery", "Taylor", "Riley", "Casey", "Morgan", "Jamie", "Quinn", "Reese", "Skyler", "Dana", "Rowan", "Emerson", "Kendall", "Parker", "Hayden"];
+    var LAST = ["Whitfield", "Okafor", "Brennan", "Delgado", "Nakamura", "Lindqvist", "Ashby", "Ferreira", "Kowalski", "Pruitt", "Castellanos", "Haugen", "Mbeki", "Voss", "Thornbury", "Ellison"];
+    function person() { return pick(FIRST) + " " + pick(LAST); }
+    function phone() { return "317-555-01" + pad(Math.floor(rg() * 100)); }
     var WHY = ["Document not signed", "Signature missing on page 2", "Wrong form used, please use the current state form", "Filed in the wrong court location", "Wrong county, respondent lives in another county",
       "Missing required information on page 1", "Filing fee not paid", "Fee waiver form missing", "Cited case number does not exist", "No address for the respondent", "Address for service missing",
       "Not notarized", "Missing verification statement", "Page 3 missing", "Scan unreadable", "Duplicate submission", "Please call the clerk's office"];
     var WHY_PO = ["Only one incident described; stalking requires repeated acts", "Petition describes a single incident only", "Needs dates and a description of each incident", "Unsigned petition", "No address for the respondent"];
-    var STATUS_BACK = ["Rejected", "Rejected", "Rejected", "Returned for Correction"];
-    var hourW = function (back) { return back ? HOUR_W_FLAGGED : HOUR_W_ACCEPTED; };
-    var lines = ["Envelope ID,Submitted Date,Submitted Time,Court Location,Case Category,Filing Code,Filing Status,Rejection Reason,Case Number"];
+    // Clerks sometimes write names, phone numbers or case numbers into the reason. The scrub takes these out.
+    var WHY_PERSONAL = [
+      function (p) { return "Signature missing. Left voicemail for " + p + " at " + phone(); },
+      function () { return "No address for respondent " + person(); },
+      function (p, k) { return "Duplicate of 00X00-2609-" + k + "-00" + (1000 + Math.floor(rg() * 9000)) + ", filed earlier by " + p; }
+    ];
+    var WHY_PERSONAL_PO = WHY_PERSONAL.concat([
+      function (p) { return p + " described only one incident; stalking requires repeated acts"; },
+      function (p) { return "Needs dates for each incident. Emailed " + p.split(" ")[0].toLowerCase() + "@example.com"; }
+    ]);
+    var STATUS_BACK = ["Returned", "Returned", "Returned", "Rejected"];
+    var lines = ["Case Number,Case Type,County,Document,File Stamp Date,Entered Date,Review Status,Return Reason,Party Name"];
     var startD = new Date(2025, 10, 1).getTime(), span = new Date(2026, 9, 31).getTime() - startD;
+    function us(d) { return (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear(); }
     for (var i = 0; i < 1400; i++) {
-      var place = pickW(PLACES, PLACES.map(function (x) { return x[1]; }), rg), kind = pickW(KINDS, KINDS.map(function (x) { return x[2]; }), rg);
-      var d = new Date(startD + rg() * span), back = rg() < Math.min(0.6, place[2] * kind[3]);
-      var h = pickW(HOURS, hourW(back), rg), mi = Math.floor(rg() * 60);
-      var time = (h % 12 || 12) + ":" + pad(mi) + (h < 12 ? " AM" : " PM");
-      var reason = back ? (kind[0] === "Protective Order" && rg() < 0.6 ? pick(WHY_PO) : pick(WHY)) : "";
-      var caseNo = "CN-" + (100000 + Math.floor(rg() * 900000));
-      lines.push(["ENV" + (5000000 + i), (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear(), time, place[0], kind[0], pick(kind[1]), back ? pick(STATUS_BACK) : "Accepted", reason, caseNo].map(csvCell).join(","));
+      var place = pickW(PLACES, PLACES.map(function (x) { return x[1]; }), rg), kind = pickW(KINDS, KINDS.map(function (x) { return x[3]; }), rg);
+      var d = new Date(startD + rg() * span), back = rg() < Math.min(0.6, place[2] * kind[4]);
+      var h = pickW(HOURS, back ? HOUR_W_FLAGGED : HOUR_W_ACCEPTED, rg), mi = Math.floor(rg() * 60);
+      var stamp = us(d) + " " + (h % 12 || 12) + ":" + pad(mi) + (h < 12 ? " AM" : " PM");
+      var entered = us(new Date(d.getTime() + Math.floor(rg() * 3) * 86400000));
+      var who = person(), reason = "";
+      if (back) reason = rg() < 0.22 ? pick(kind[1] === "PO" ? WHY_PERSONAL_PO : WHY_PERSONAL)(who, kind[1]) : (kind[1] === "PO" && rg() < 0.6 ? pick(WHY_PO) : pick(WHY));
+      var caseNo = "00X00-" + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + "-" + kind[1] + "-" + String(100000 + i).slice(1);
+      lines.push([caseNo, kind[0], place[0], pick(kind[2]), stamp, entered, back ? pick(STATUS_BACK) : "Accepted", reason, who].map(csvCell).join(","));
     }
     return lines.join("\n");
   }
+  $("connectLink").addEventListener("click", function () { var c = $("connect"); c.scrollIntoView({ behavior: "smooth", block: "start" }); c.querySelector("h2").focus({ preventScroll: true }); });
+  $("csvDownload").addEventListener("click", function () {
+    var url = URL.createObjectURL(new Blob(["\ufeff" + demoExport().replace(/\n/g, "\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }));
+    var a = el("a", { href: url, download: "made-up-odyssey-style-export.csv" });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  });
 
   // Indiana's 92 counties, drawn from US Census Bureau county boundaries (public domain), simplified.
   // [name, SVG path, label x, label y] in a 300 by 473 box.
