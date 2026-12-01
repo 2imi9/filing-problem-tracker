@@ -57,3 +57,10 @@ The font files keep their copyright and licence metadata; keep it intact when co
 - **Hosting**: The same page also runs on a free Hugging Face Space next to the model, for a public link (first OpenJev's llama.cpp build, now Kev-0.8B on the free CPU). That copy is not private, so it is for made-up data only.
 - **Limits**: The weights are CC BY-NC 4.0, so a real court rollout needs a commercial licence; they are downloaded at run time and are not in this repository. Speed and accuracy figures are the model card's, not measured on court data.
 - **Later choice**: [Kev-0.8B](https://github.com/jaredpalmer/kev) (Apache-2.0, on Qwen3.5-0.8B-Base) is now the default on the Mac and the Space: it runs on any Apple silicon Mac and on the Space's free CPU, and its licence allows a rollout. It is the weakest Kev size, so the question was tuned on 54 made-up notes: one option per problem with its reason got 44 right, against 35 for problem-and-reason pairs; at the page's cut-off it suggested 37 right and 2 wrong and said not sure for 15, about a second a note on a CI runner. Kev-4B is more accurate but needs a 32 GB Mac or a GPU.
+
+## 7. How the tracker fits Odyssey
+
+- **Decision**: Start from a CSV export a clerk pulls from Odyssey (case type, county, file-stamp date, entered date, status, free-text return reason). Columns with names or contact details are never read, and names, phone numbers, emails and case numbers are taken out of the reason text before rows are sorted or kept. Later steps: the Indiana Office of Innovation court data warehouse, then a live link through ECF 5.0 (Tyler eFile) or the state's protection order e-filing provider.
+- **Rationale**: Odyssey has no public API, return reasons exist only as free text, and party details sit in a separate section. A file export needs no integration work and leaves the court in control of its data.
+- **Alternatives considered**: A direct Odyssey hookup (no public API, needs Tyler and the court). A model-based scrub such as OpenAI Privacy Filter or Presidio (catches names the rules miss; a candidate next step, kept off the demo for now).
+
