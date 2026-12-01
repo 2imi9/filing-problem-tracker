@@ -420,7 +420,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
         <h2>Preview <small id="previewSummary"></small></h2>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Preview of sorted rows">
           <table>
-            <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (names removed)</th><th>Sorted into</th></tr></thead>
+            <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (personal details removed)</th><th>Sorted into</th></tr></thead>
             <tbody id="previewBody"></tbody>
           </table>
         </div>
@@ -433,7 +433,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       <div class="panel plain" id="connect">
         <h2 tabindex="-1">How it connects to Odyssey</h2>
         <ol class="connect">
-          <li><b>Today: a CSV export.</b> A clerk pulls a report of sent-back filings from Odyssey (case type, county, file-stamp date, return reason) and loads it here. Names and contact details are taken out first.</li>
+          <li><b>Today: a CSV export.</b> A clerk pulls a report of sent-back filings from Odyssey (case type, county, file-stamp date, return reason) and loads it here. Names, phone numbers, emails and case numbers are taken out first.</li>
           <li><b>Next: the court data warehouse.</b> The Indiana Office of Innovation already pulls case data into a warehouse for dashboards. The tracker could read return reasons from there on a schedule.</li>
           <li><b>Later: a live e-filing link.</b> Through the ECF 5.0 standard that Tyler's eFile follows, or, for protection orders, through the state's own protection order e-filing system.</li>
         </ol>
@@ -1088,37 +1088,55 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     liveTimer = setTimeout(suggestNow, 700);
   });
 
-  // ----- Privacy scrub -----
-  // Columns that hold people or contact details. They are never read; their values are also taken out of the reasons.
+  // ----- Privacy scrub on import -----
+  // Columns that hold people or contact details. They are not kept; their values are also taken out of the reasons.
   var PERSONAL_COL = /name|party|petitioner|respondent|plaintiff|defendant|filer|attorney|lawyer|address|street|phone|email|dob|birth|ssn|social/;
-  var NOT_PERSONAL_COL = /^(formname|casetypename|countyname|courtname|courtlocationname|documentname|filingname)$/;
-  var ROLE = ["petitioner", "respondent", "plaintiff", "defendant", "filer", "tenant", "landlord", "child", "minor", "attorney"].map(function (w) { return "[" + w[0].toUpperCase() + w[0] + "]" + w.slice(1); }).join("|");
-  var NAME = "[A-Z][a-z'\u2019-]+(?:\\s+[A-Z]\\.)?(?:\\s+[A-Z][a-z'\u2019-]+)?";
+  var NOT_PERSONAL_COL = /^(formname|casetypename|countyname|courtname|courtlocationname|documentname|filingname)$|(type|role|status|code|kind|count)$/;
+  // Capitalised words that are never taken as a name: words the keyword rules and forms use, plus county names.
+  var NOT_A_NAME = null;
+  function notAName(w) {
+    if (!NOT_A_NAME) {
+      NOT_A_NAME = {};
+      KEEP_WORDS.concat(("Signature Signed Unsigned Address Addresses Service Missing Required Needed Needs Provided Not No Fee Fees Waiver Payment Paid " +
+        "Page Pages Scan Form Forms Version Notarized Notary Verified Verification Sworn Incident Incidents Date Dates Detail Details Description " +
+        "Repeated Conduct Pattern Stalking Harassment Support Worksheet Custody Child Children Minor Dissolution Marriage Divorce Order Orders " +
+        "Extend Extension Modify Claim Counterclaim Hearing Request Duplicate Filing Filed Submission Document Documents Exhibit Attachment " +
+        "Superior Circuit Probate Division Township City Town State Office Please Call Called See Left Emailed Copy Wrong Old Outdated Cited Case").split(" "))
+        .concat(IN_COUNTIES.map(function (c) { return c[0]; })).forEach(function (w) { NOT_A_NAME[w.toLowerCase()] = true; });
+    }
+    return !!NOT_A_NAME[String(w).replace(/['’]s$/, "").toLowerCase()];
+  }
   var SCRUB = [
-    /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,                                         // email
-    /\b\d{2}[A-Z]\d{2}-\d{4}-[A-Z]{2}-\d{1,6}\b/gi,                            // Indiana case number
-    /\b\d{3}-\d{2}-\d{4}\b/g,                                                 // social security number
-    /(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\b\d{3}[\s.-])\d{3}[\s.-]\d{4}\b/g,                 // phone
-    /\b(?:dob|d\.o\.b\.?|born|date of birth)\s*:?\s*\d{1,2}\/\d{1,2}\/\d{2,4}/gi,          // date of birth
-    /\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][a-z]+\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Way|Pl|Place)\b\.?/g,  // street address
-    new RegExp("\\b(?:Mr|Mrs|Ms|Miss|Dr)\\.?\\s+" + NAME, "g"),                  // Ms. Name
-    new RegExp("\\b(" + ROLE + ")(\\s+)" + NAME, "g")                              // respondent Name Name
+    /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,                                                        // email
+    /\b\d{2}[A-Z]\d{2}-\d{4}-[A-Z]{2}-\d{1,6}\b/gi,                                           // Indiana case number
+    /\b\d{3}-\d{2}-\d{4}\b/g,                                                                // social security number
+    /(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\b\d{3}[\s.-])\d{3}[\s.-]\d{4}\b/g,                         // phone
+    /\b(?:dob|d\.o\.b\.?|born|date of birth)\s*:?\s*(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/gi,   // date of birth
+    /\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][a-z]+\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Way|Pl|Place)\b\.?/g   // street address
   ];
+  // "respondent Dana Whitfield", "Ms. Okafor": the role or title stays, up to two capitalised words after it go,
+  // unless a word is one the rules or forms use ("Respondent Address missing" is left alone).
+  var NAME_AFTER = /\b((?:[Pp]etitioner|[Rr]espondent|[Pp]laintiff|[Dd]efendant|[Ff]iler)(?:'s)?\s+|(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+)([A-Z][a-z'’-]+)(?:(\s+)([A-Z][a-z'’-]+))?/g;
   function escRe(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-  // Returns the text with personal details replaced by [removed], and how many were replaced.
-  function scrub(text, known) {
+  // Returns the text with personal details replaced by [removed], and how many were replaced. known holds the
+  // row's values from personal columns. Used only on import; notes typed on the Tag tab use scrub() above.
+  function scrubImport(text, known) {
     var n = 0;
     if (!text) return { text: text, n: 0 };
-    known.forEach(function (v) {
-      // The whole value, then each capitalised word of it (a surname alone, say), case as written.
-      var parts = [v].concat(v.split(/[\s,]+/).filter(function (w) { return /^[A-Z][A-Za-z'\u2019-]{2,}$/.test(w); }));
-      parts.forEach(function (w) {
-        if (w.length < 3) return;
-        text = text.replace(new RegExp("(^|[^A-Za-z])" + escRe(w) + "(?![A-Za-z])", "g"), function (m, pre) { n++; return pre + "[removed]"; });
-      });
+    SCRUB.forEach(function (re) { text = text.replace(re, function () { n++; return "[removed]"; }); });
+    text = text.replace(NAME_AFTER, function (all, lead, a, sp, b) {
+      if (notAName(a)) return all;
+      n++;
+      return lead + "[removed]" + (b && notAName(b) ? sp + b : "");
     });
-    SCRUB.forEach(function (re, i) {
-      text = text.replace(re, function (m, role, sp) { n++; return i === SCRUB.length - 1 ? role + sp + "[removed]" : "[removed]"; });
+    known.forEach(function (v) {
+      // The whole value in any case, then each capitalised word of it (a surname alone) unless rules or forms use it.
+      text = text.replace(new RegExp("(^|[^A-Za-z])" + escRe(v) + "(?![A-Za-z])", "gi"), function (m, pre) { n++; return pre + "[removed]"; });
+      v.split(/[\s,]+/).filter(function (w) { return /^[A-Z][A-Za-z'’-]{2,}$/.test(w) && !notAName(w); }).forEach(function (w) {
+        [w, w.toUpperCase()].forEach(function (form) {
+          text = text.replace(new RegExp("(^|[^A-Za-z])" + escRe(form) + "(?![A-Za-z])", "g"), function (m, pre) { n++; return pre + "[removed]"; });
+        });
+      });
     });
     return { text: text.replace(/\[removed\](?:[\s,]+\[removed\])+/g, "[removed]"), n: n };
   }
@@ -1127,11 +1145,11 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     v = (v || "").trim(); if (!v) return "";
     var lc = v.toLowerCase();
     for (var i = 0; i < caseNames.length; i++) if (caseNames[i].toLowerCase() === lc) return caseNames[i];
-    if (/^po\b|protect/.test(lc)) return "Protective order";
+    if (/^po\b|protective order|order of protection/.test(lc)) return "Protective order";
     if (/name change|change of name/.test(lc)) return "Name change";
     if (/^sc\b|small claim/.test(lc)) return "Small claims";
     if (/^ev\b|evict/.test(lc)) return "Eviction";
-    if (/^(dc|dn|dr)\b|domestic|dissolution|family|support|custody/.test(lc)) return "Family";
+    if (/^(dc|dn|dr)\b|domestic relations|dissolution|family|child support|custody/.test(lc)) return "Family";
     return v;
   }
 
@@ -1167,7 +1185,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     { k: "time", label: "Time sent", names: ["submittedtime", "timesubmitted", "submissiontime", "filedtime", "timefiled", "time"], part: /time(?!stamp)/ },
     { k: "county", label: "County or court", names: ["county", "countyname", "courtlocation", "courtlocationname", "location", "courtname", "court", "venue"], part: /county|location|court/ },
     { k: "caseType", label: "Case type", names: ["casetype", "casecategory", "casetypename", "category"], part: /casetype|category/ },
-    { k: "form", label: "Form", names: ["form", "formname", "filingcode", "filingtype", "documenttype", "document"], part: /form|filingcode|filingtype|document/ },
+    { k: "form", label: "Form", names: ["form", "formname", "filingcode", "filingtype", "documenttype", "document"], part: /form|filingcode|filingtype|documenttype/ },
     { k: "reason", label: "Reason sent back", need: true, names: ["rejectionreason", "rejectreason", "returnreason", "statusreason", "reason", "reviewercomment", "reviewercomments", "clerknote", "clerkcomment", "comment", "comments", "note", "notes"], part: /reason|comment|note/ },
     { k: "status", label: "Status", names: ["filingstatus", "envelopestatus", "reviewstatus", "status", "outcome", "result", "disposition"], part: /status|outcome|result/ }
   ];
@@ -1444,7 +1462,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     sorting = false;
     var rows = parseCSV($("csvText").value);
     $("csvStatus").className = "status";
-    function fail(msg) { $("csvStatus").className = "status err"; $("csvStatus").textContent = msg; $("previewPanel").hidden = true; pending = []; pendingAccepted = []; }
+    function fail(msg) { $("csvStatus").className = "status err"; $("csvStatus").textContent = msg; $("previewPanel").hidden = true; pending = []; pendingAccepted = []; $("privacyNote").hidden = true; }
     if (rows.length < 2) { $("colMapBox").hidden = true; fail("No rows found. Paste a CSV with a header row and at least one record."); return; }
     var head = rows[0], sig = head.map(normHead).join("|");
     if (keepMap !== true || !colMap || sig !== colHead) { colMap = guessColumns(head); colHead = sig; }
@@ -1452,8 +1470,8 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     if (colMap.date == null) { fail("Pick the column that holds the date each filing was sent."); return; }
     if (colMap.reason == null) { fail("Pick the column that holds the reason a filing was sent back."); return; }
     function cell(r, k) { return colMap[k] == null ? "" : String(r[colMap[k]] || "").trim(); }
-    // Privacy: columns with people or contact details are never read, and their values plus names, phone numbers,
-    // emails and case numbers are taken out of the reason and form text before anything is sorted, kept or sent to the model.
+    // Privacy: columns with people or contact details are not kept, and their values plus names after a role or title,
+    // phone numbers, emails and case numbers are taken out of the reason and form text before anything is kept or sent.
     var picked = {}; Object.keys(colMap).forEach(function (k) { picked[colMap[k]] = true; });
     var personal = [], notRead = [];
     head.forEach(function (h, i) {
@@ -1463,26 +1481,26 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       else if (/number|caseno|^ssn/.test(nh)) notRead.push(String(h).trim());
     });
     var removed = 0;
-    function clean(r, k) {
-      var known = personal.map(function (i) { return String(r[i] || "").trim(); }).filter(function (v) { return v.length > 2; });
-      var out = scrub(cell(r, k), known); removed += out.n; return out.text;
-    }
+    var known = [];
+    function clean(text) { var out = scrubImport(text, known); removed += out.n; return out.text; }
     var hadFix = Object.keys(lastFixed), copies = {};
     pending = []; pendingAccepted = []; pendingSkipped = 0; pendingUndecided = 0; editing = null;
     var hasStatus = colMap.status != null;
     rows.slice(1).forEach(function (r) {
       var when = parseWhen(cell(r, "date"));
       if (!when) { pendingSkipped++; return; }
-      var reason = clean(r, "reason");
-      var outcome = hasStatus ? toOutcome(cell(r, "status"), reason) : "Rejected";
+      // The rules read the reason as written, here in the browser; only the cleaned text is kept, shown or sent to the model.
+      known = personal.map(function (i) { return String(r[i] || "").trim(); }).filter(function (v) { return v.length > 2; });
+      var raw = cell(r, "reason"), reason = clean(raw);
+      var outcome = hasStatus ? toOutcome(cell(r, "status"), raw) : "Rejected";
       if (!outcome) { pendingUndecided++; return; }
       // known: the status is known, so the row counts in shares of filings sent. Without a status column only
       // sent-back filings are in the file, and counting them alone would make every share 100%.
-      var rec = { date: when.date, time: (colMap.time != null && parseTime(cell(r, "time"))) || when.time, county: matchCounty(cell(r, "county")) || "Not given", caseType: matchCase(clean(r, "caseType")) || "Not given", form: clean(r, "form"), reason: reason, outcome: outcome, source: "import", known: hasStatus };
+      var rec = { date: when.date, time: (colMap.time != null && parseTime(cell(r, "time"))) || when.time, county: matchCounty(cell(r, "county")) || "Not given", caseType: matchCase(cell(r, "caseType")) || "Not given", form: clean(cell(r, "form")), reason: reason, outcome: outcome, source: "import", known: hasStatus };
       if (outcome === ACCEPTED) { rec.tags = []; pendingAccepted.push(rec); return; }
-      var found = classifyWhy(reason), tags = found.map(function (o) { return o.tag; });
+      var found = classifyWhy(raw), tags = found.map(function (o) { return o.tag; });
       rec.tags = tags.length ? tags : [NEEDS_REVIEW];
-      rec.why = found.map(function (o) { return o.why; });
+      rec.why = found.map(function (o) { return scrubImport(o.why, known).text; });  // the quote is cleaned the same way
       var says = rec.date + "\u0000" + reason;  // the two columns every file has, so matching an optional column again keeps picks
       copies[says] = (copies[says] || 0) + 1;
       rec.src = says + "\u0000" + copies[says]; rec.row = pending.length;
@@ -1493,11 +1511,11 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       if (fix) { rec.tags = fix.slice(); rec.why = null; rec.sortedBy = "clerk"; if (rec.row >= PREVIEW_MAX) rec.keep = true; }
       pending.push(rec);
     });
-    var pn = $("privacyNote");
-    pn.textContent = "Privacy: " + (notRead.length ? notRead.join(", ") + (notRead.length === 1 ? " is" : " are") + " not read. " : "") +
-      (removed ? removed.toLocaleString() + (removed === 1 ? " name or contact detail was" : " names, contact details or case numbers were") + " taken out of the reasons before sorting." : "No names or contact details were found in the reasons.");
-    pn.hidden = false;
     if (!pending.length && !pendingAccepted.length) { fail(pendingUndecided ? "Every row's status says it is not decided yet, so there is nothing to count." : "No rows with a readable date. Dates can look like 2026-09-14 or 9/14/2026."); return; }
+    $("privacyNote").textContent = "Privacy: " + (notRead.length ? notRead.join(", ") + (notRead.length === 1 ? " is" : " are") + " not kept. " : "") +
+      (removed ? removed.toLocaleString() + (removed === 1 ? " name, contact detail or case number was" : " names, contact details or case numbers were") + " taken out of the reasons. " : "No names or contact details were found in the reasons. ") +
+      "Rules can miss a name, so check before sharing.";
+    $("privacyNote").hidden = false;
     // Say what happened to the problems picked by hand, so sorting again never drops them without a word.
     var now = {}; pending.forEach(function (p) { if (p.sortedBy === "clerk") now[fixKey(p)] = true; });
     lastFixed = now;
@@ -1626,8 +1644,10 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
   }
   $("connectLink").addEventListener("click", function () { var c = $("connect"); c.scrollIntoView({ behavior: "smooth", block: "start" }); c.querySelector("h2").focus({ preventScroll: true }); });
   $("csvDownload").addEventListener("click", function () {
-    var a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + demoExport() + "\r\n"], { type: "text/csv;charset=utf-8" })), download: "made-up-odyssey-style-export.csv" });
-    document.body.appendChild(a); a.click(); a.remove();
+    var url = URL.createObjectURL(new Blob(["\ufeff" + demoExport().replace(/\n/g, "\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }));
+    var a = el("a", { href: url, download: "made-up-odyssey-style-export.csv" });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
   });
 
   // Indiana's 92 counties, drawn from US Census Bureau county boundaries (public domain), simplified.
