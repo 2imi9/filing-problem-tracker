@@ -338,6 +338,14 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
 }
 @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width 0.3s ease; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Fluid mosaic: what the privacy scrub took out shows as slowly drifting tiles, not as text. */
+.mosaic { --tile: color-mix(in srgb, var(--ink) 26%, transparent); --tile2: color-mix(in srgb, var(--muted) 30%, transparent);
+  display: inline-block; height: 1.05em; vertical-align: -0.18em; border-radius: 2px; background-color: color-mix(in srgb, var(--muted) 16%, transparent);
+  background-image: linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%), linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%),
+    linear-gradient(45deg, var(--tile2) 25%, transparent 25% 75%, var(--tile2) 75%), linear-gradient(45deg, var(--tile2) 25%, transparent 25% 75%, var(--tile2) 75%);
+  background-size: 8px 8px, 8px 8px, 12px 12px, 12px 12px; background-position: 0 0, 4px 4px, 0 0, 6px 6px; }
+@media (prefers-reduced-motion: no-preference) { .mosaic { animation: mosaic-flow 7s ease-in-out infinite alternate; } }
+@keyframes mosaic-flow { to { background-position: 16px 0, 20px 4px, -24px 6px, -18px 12px; } }
 </style>
 
 <a class="skip" href="#main">Skip to main content</a>
@@ -420,7 +428,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
         <h2>Preview <small id="previewSummary"></small></h2>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Preview of sorted rows">
           <table>
-            <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (personal details removed)</th><th>Sorted into</th></tr></thead>
+            <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (personal details masked)</th><th>Sorted into</th></tr></thead>
             <tbody id="previewBody"></tbody>
           </table>
         </div>
@@ -640,6 +648,21 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
   // ---------- Helpers ----------
   function $(id) { return document.getElementById(id); }
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) for (var a in attrs) e.setAttribute(a, attrs[a]); if (text != null) e.textContent = text; return e; }
+  // Text with what the privacy scrub took out ([removed], [name], [phone] ...) drawn as a fluid mosaic.
+  var MASK = /\[(?:removed|name|phone|email|case number|number)\]/g;
+  function masked(text) {
+    var f = document.createDocumentFragment(), t = String(text == null ? "" : text), last = 0, m, i = 0;
+    MASK.lastIndex = 0;
+    while ((m = MASK.exec(t))) {
+      if (m.index > last) f.appendChild(document.createTextNode(t.slice(last, m.index)));
+      var w = 3.4 + ((t.length + 3 * i++) % 5) * 0.45;  // a few widths, so a row of masks does not look stamped
+      f.appendChild(el("span", { "class": "mosaic", role: "img", "aria-label": "removed for privacy", title: "Removed for privacy", style: "width:" + w.toFixed(2) + "em" }));
+      last = m.index + m[0].length;
+    }
+    if (last < t.length) f.appendChild(document.createTextNode(t.slice(last)));
+    return f;
+  }
+  function elMasked(tag, attrs, text) { var e = el(tag, attrs); e.appendChild(masked(text)); return e; }
   function fillSelect(sel, values, allLabel) {
     sel.innerHTML = "";
     if (allLabel) sel.appendChild(el("option", { value: "" }, allLabel));
@@ -771,7 +794,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
       (r.ai || []).forEach(function (a) {
         li.appendChild(el("div", { "class": "by" }, a.tag + ": suggested by " + (a.by === "model" ? MODEL_NAME : "keyword rules") + ", accepted by the clerk."));
       });
-      if (r.note) li.appendChild(el("div", { "class": "meta" }, "Note: " + r.note));
+      if (r.note) li.appendChild(elMasked("div", { "class": "meta" }, "Note: " + r.note));
       ul.appendChild(li);
     });
   }
@@ -1317,7 +1340,7 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     }
   }
   function listed(p) { return p.row < PREVIEW_MAX || p.keep; }
-  function rowName(p) { var r = p.reason.length > 60 ? p.reason.slice(0, 60).trim() + "…" : p.reason; return "row " + (p.row + 1) + ", " + p.date + (p.time ? " " + p.time : "") + ", " + p.county + ", “" + r + "”"; }
+  function rowName(p) { var r = p.reason.replace(MASK, "(removed)"); r = r.length > 60 ? r.slice(0, 60).trim() + "…" : r; return "row " + (p.row + 1) + ", " + p.date + (p.time ? " " + p.time : "") + ", " + p.county + ", “" + r + "”"; }
   // Rows are rebuilt while the model sorts; focus goes back to the same control in the same row.
   function focusSpot() {
     var a = document.activeElement, tr = a && a.closest && a.closest("#previewBody tr");
@@ -1334,18 +1357,18 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
     tr.appendChild(el("td", { "class": "num" }, p.date + (p.time ? " " + p.time : "")));
     tr.appendChild(el("td", null, p.county));
     tr.appendChild(el("td", null, p.caseType));
-    tr.appendChild(el("td", { "class": "raw" }, p.reason));
+    tr.appendChild(elMasked("td", { "class": "raw" }, p.reason));
     var td = el("td"); var box = el("div", { "class": "tags" });
     p.tags.forEach(function (t) { box.appendChild(el("span", { "class": "tag" + (t === NEEDS_REVIEW ? " none" : "") }, t)); });
     td.appendChild(box);
     if (p.asking) td.appendChild(el("div", { "class": "by" }, p.thinking != null && MODEL_WRITES ? MODEL_NAME + " is thinking... " + p.thinking + " ▍" : MODEL_NAME + " is choosing a problem..."));
     else if (p.sortedBy === "clerk") td.appendChild(el("div", { "class": "by" }, "Tagged by hand"));
-    else if (p.sortedBy === "model") td.appendChild(el("div", { "class": "by" }, MODEL_NAME + ", " + confWord(p.confidence) + ": because " + p.why + "."));
+    else if (p.sortedBy === "model") td.appendChild(elMasked("div", { "class": "by" }, MODEL_NAME + ", " + confWord(p.confidence) + ": because " + p.why + "."));
     else if (p.sortedBy === "unsure") td.appendChild(el("div", { "class": "by" }, MODEL_NAME + " was not sure"));
     else if (p.why && p.why.length) {
       // A quote of the whole reason only repeats the row, so it is left out.
       var whys = p.why.filter(function (w) { return w !== "the note says “" + p.reason + "”"; });
-      td.appendChild(el("div", { "class": "by" }, "Keyword rules" + (whys.length ? ": because " + whys.join("; ") + "." : "")));
+      td.appendChild(elMasked("div", { "class": "by" }, "Keyword rules" + (whys.length ? ": because " + whys.join("; ") + "." : "")));
     }
     if (p.thought && p.thinking == null) td.appendChild(reasoningBox(p.thought));
     // A clerk fixes a row by hand: "Pick a problem" on a row that needs review, "Change" on the others.
