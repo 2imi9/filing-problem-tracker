@@ -116,8 +116,10 @@ src/
 supabase/          # migrations, seed, sign-in email templates, local CLI config
 tests/             # unit tests and access-rule tests
 e2e/               # browser tests
-scripts/           # bundle check, seed generator, static demo build
-docs/              # README images and the single-file demo
+scripts/           # bundle check, seed generator, demo build, local model helpers
+demo/              # the demo page: page.html, styles.css and js/, joined by scripts/build-space.sh
+space/             # Hugging Face Space: Dockerfile and a small server for the demo and Kev
+docs/              # README images, also copied into the demo build
 ```
 
 **Structure Decision**: One Next.js project. Imports point one way: `app -> components -> lib` and `app -> server -> lib`. `src/lib` does no I/O and never reads the clock; "today" is always passed in. Client components never import `src/server`, which keeps secrets and server logic out of the browser.

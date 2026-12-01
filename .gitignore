@@ -57,11 +57,10 @@ next-env.d.ts
 /.review-shots/
 /.review-tmp/
 
-# static demo site built by scripts/build-site.sh
-/site/
 
-# local OpenJev and Kev model files, Python caches and the Hugging Face Space build
+# local model files, Python caches, the demo build and folders older scripts left behind
 .openjev/
+/site/
 .kev/
 __pycache__/
 space-build/

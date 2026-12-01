@@ -1,7 +1,7 @@
 /*
   Design tokens and base styles for the Filing Problem Tracker.
 
-  Tokens follow the table in ARCHITECTURE.md ("Design system") and design-system/MASTER.md.
+  Tokens follow the table in specs/001-filing-problem-tracker/contracts/ui.md.
   Components use these variables only: no raw hex values in CSS Modules.
 
   Themes: light is the default. Dark applies when the system asks for it, unless the person picked a

@@ -1,0 +1,201 @@
+  // ---------- Tab 3: dashboard ----------
+  var monthsAll = [];  // the made-up sample's months
+  for (var m = 1; m <= 10; m++) monthsAll.push("2026-" + pad(m));
+  // Lists for the filters and the map, from whichever data is showing.
+  var curMonths = monthsAll, curCounties = COUNTIES, curCases = caseNames, curHasSubs = false;
+  // Every month from the first to the last; past five years only the months that have rows, so one stray old
+  // date cannot hide the rest behind a long list.
+  function monthRange(a, b, have) {
+    var out = [], y = +a.slice(0, 4), mo = +a.slice(5, 7);
+    for (;;) { var ym = y + "-" + pad(mo); out.push(ym); if (ym >= b) break; if (++mo > 12) { mo = 1; y++; } }
+    return out.length > 60 ? Object.keys(have).sort() : out;
+  }
+  function refreshDims() {
+    var flaggedBy = {}, cases = {}, months = {}, lo = "9999-99", hi = "0000-00";
+    curHasSubs = false;
+    records.forEach(function (r) {
+      if (r.outcome === ACCEPTED) { curHasSubs = true; if (!(r.county in flaggedBy)) flaggedBy[r.county] = 0; }
+      else flaggedBy[r.county] = (flaggedBy[r.county] || 0) + 1;
+      cases[r.caseType] = true;
+      var ym = r.date.slice(0, 7); months[ym] = true; if (ym < lo) lo = ym; if (ym > hi) hi = ym;
+    });
+    function extra(list, have) { return Object.keys(have).filter(function (x) { return list.indexOf(x) < 0; }).sort(); }
+    if (dataMode === "sample") {
+      curMonths = monthsAll;
+      curCounties = COUNTIES.concat(extra(COUNTIES, flaggedBy));
+      curCases = caseNames.concat(extra(caseNames, cases));
+    } else {
+      curMonths = records.length ? monthRange(lo, hi, months) : monthsAll;
+      curCounties = Object.keys(flaggedBy).sort(function (a, b) { return flaggedBy[b] - flaggedBy[a] || (a < b ? -1 : 1); });
+      curCases = Object.keys(cases).sort();
+    }
+    var keep = { fCounty: $("fCounty").value, fCase: $("fCase").value, fFrom: $("fFrom").value, fTo: $("fTo").value };
+    fillSelect($("fCounty"), curCounties, "All counties");
+    fillSelect($("fCase"), curCases, "All case types");
+    var mo = curMonths.map(function (x) { return { value: x, label: monthLabel(x) }; });
+    fillSelect($("fFrom"), mo); fillSelect($("fTo"), mo);
+    $("fCounty").value = curCounties.indexOf(keep.fCounty) >= 0 ? keep.fCounty : "";
+    $("fCase").value = curCases.indexOf(keep.fCase) >= 0 ? keep.fCase : "";
+    $("fFrom").value = curMonths.indexOf(keep.fFrom) >= 0 ? keep.fFrom : curMonths[0];
+    $("fTo").value = curMonths.indexOf(keep.fTo) >= 0 ? keep.fTo : curMonths[curMonths.length - 1];
+    if (!curHasSubs) mapByRate = false;
+  }
+  function useData(mode) {
+    dataMode = mode;
+    records = mode === "mine" ? myRecords : sampleRecords;
+    if (mode === "sample" && addedHow === "only") { addedText = null; addedHow = ""; if (!$("previewPanel").hidden && !sorting) previewReady(); }
+    mapNote = "";
+    $("fCounty").value = ""; $("fCase").value = ""; $("fFrom").value = ""; $("fTo").value = "";
+    refreshDims();
+    if (currentView === "dashboard") renderDashboard(); else renderFlag();
+  }
+  function renderFlag() {
+    $("sampleFlag").textContent = dataMode === "mine" ? "Prototype. Showing rows you loaded." : "Prototype. All data is made up.";
+  }
+  refreshDims();
+  ["fCounty", "fCase", "fFrom", "fTo"].forEach(function (id) { $(id).addEventListener("change", renderDashboard); });
+  fillSelect($("evSel"), EVENTS.map(function (e) { return { value: e.id, label: e.name }; }));
+  fillSelect($("evTag"), TAGS);
+  $("evSel").addEventListener("change", function () { $("evTag").value = currentEvent().tag; renderEvent(); });
+  $("evTag").addEventListener("change", renderEvent);
+  function currentEvent() { var id = $("evSel").value; return EVENTS.filter(function (e) { return e.id === id; })[0]; }
+  $("evTag").value = EVENTS[0].tag;
+
+  // Flagged filings that match the filters. withAccepted gives instead every filing with a known status, accepted
+  // or not, for shares of filings sent; rows whose status is unknown are left out of those shares.
+  function filtered(anyCounty, withAccepted) {
+    var c = anyCounty ? "" : $("fCounty").value, ct = $("fCase").value, from = $("fFrom").value, to = $("fTo").value;
+    if (from > to) { var x = from; from = to; to = x; }
+    return records.filter(function (r) {
+      if (withAccepted ? r.known === false : r.outcome === ACCEPTED) return false;
+      var ym = r.date.slice(0, 7);
+      return (!c || r.county === c) && (!ct || r.caseType === ct) && ym >= from && ym <= to;
+    });
+  }
+  function countTags(rs) {
+    var counts = {}; rs.forEach(function (r) { r.tags.forEach(function (t) { if (t !== NEEDS_REVIEW) counts[t] = (counts[t] || 0) + 1; }); });
+    return counts;
+  }
+  function topEntries(counts) { return Object.keys(counts).map(function (k) { return [k, counts[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
+  function bars(container, entries, total) {
+    container.innerHTML = "";
+    var max = entries.reduce(function (m, e) { return Math.max(m, e[1]); }, 0) || 1;
+    entries.forEach(function (e) {
+      var row = el("div", { "class": "bar-row" });
+      row.appendChild(el("div", null, e[0]));
+      var tr = el("div", { "class": "bar-track" }); var fill = el("div", { "class": "bar-fill" }); fill.style.width = (e[1] / max * 100) + "%"; tr.appendChild(fill);
+      row.appendChild(tr);
+      row.appendChild(el("div", { "class": "n", title: total ? Math.round(e[1] / total * 100) + "% of flagged filings" : "" }, String(e[1])));
+      container.appendChild(row);
+    });
+    if (!entries.length) container.appendChild(el("p", { "class": "hint" }, "No flagged filings match these filters."));
+  }
+
+  function pct(a, b) { return b ? Math.round(a / b * 100) + "%" : "0%"; }
+  function isFlagged(r) { return r.outcome !== ACCEPTED; }
+  // Filings sent and how many of them were flagged, per key, over rows with a known status.
+  function sentCounts(list, key) {
+    var out = {}; list.forEach(function (r) { var k = key(r), c = out[k] || (out[k] = { n: 0, f: 0 }); c.n++; if (isFlagged(r)) c.f++; });
+    return out;
+  }
+  function share(c) { return c && c.n ? pct(c.f, c.n) : "n/a"; }  // n/a: no filings with a known status
+  function renderDashboard() {
+    var rs = filtered(), every = curHasSubs ? filtered(false, true) : rs;
+    var tc = countTags(rs), te = topEntries(tc);
+    renderDataLine();
+    renderFlag();
+    // KPIs
+    var k = $("kpis"); k.innerHTML = "";
+    var byCounty = {}; rs.forEach(function (r) { byCounty[r.county] = (byCounty[r.county] || 0) + 1; });
+    var topC = topEntries(byCounty)[0];
+    var fixed = rs.filter(function (r) { return r.outcome === "Fixed at counter"; }).length;
+    var multi = rs.filter(function (r) { return r.tags.length > 1; }).length;
+    function kpi(label, v, s, small) { var d = el("div", { "class": "kpi" }); d.appendChild(el("div", { "class": "label-sm" }, label)); d.appendChild(el("div", { "class": "v" + (small ? " sm" : "") }, v)); d.appendChild(el("div", { "class": "s" }, s)); k.appendChild(d); }
+    var everyF = every.filter(isFlagged).length;
+    kpi("Flagged filings", rs.length.toLocaleString(), curHasSubs ? pct(everyF, every.length) + " of " + every.length.toLocaleString() + " filings sent were flagged" : "in the selected months");
+    kpi("Most common problem", te.length ? te[0][0] : "None", te.length ? "on " + Math.round(te[0][1] / rs.length * 100) + "% of flagged filings" : "", true);
+    kpi("County with most", topC ? topC[0] : "None", topC ? topC[1] + " flagged filings" : "", true);
+    kpi("More than one problem", rs.length ? Math.round(multi / rs.length * 100) + "%" : "0%", "of flagged filings");
+
+    $("barsNote").textContent = "share of " + rs.length + " flagged filings";
+    bars($("bars"), te, rs.length);
+    var oc = {}; rs.forEach(function (r) { oc[r.outcome] = (oc[r.outcome] || 0) + 1; });
+    bars($("outBars"), OUTCOMES.filter(function (o) { return oc[o]; }).map(function (o) { return [o, oc[o]]; }), rs.length);
+
+    // Heat table
+    var heat = $("heat"); heat.innerHTML = "";
+    var cols = te.slice(0, 6).map(function (e) { return e[0]; });
+    var thead = el("thead"), hr = el("tr");
+    hr.appendChild(el("th", null, "County"));
+    cols.forEach(function (c) { hr.appendChild(el("th", { "class": "num" }, c)); });
+    hr.appendChild(el("th", { "class": "num right" }, "All flagged"));
+    if (curHasSubs) hr.appendChild(el("th", { "class": "num right" }, "Share of filings sent"));
+    thead.appendChild(hr); heat.appendChild(thead);
+    var sentBy = curHasSubs ? sentCounts(every, function (r) { return r.county; }) : {};
+    var tb = el("tbody"), maxCell = 1, grid = {};
+    var countiesShown = $("fCounty").value ? [$("fCounty").value] : curCounties.filter(function (c) { return dataMode === "sample" ? COUNTIES.indexOf(c) >= 0 || byCounty[c] : byCounty[c] || sentBy[c]; });
+    countiesShown.forEach(function (c) { grid[c] = countTags(rs.filter(function (r) { return r.county === c; })); cols.forEach(function (t) { maxCell = Math.max(maxCell, grid[c][t] || 0); }); });
+    countiesShown.forEach(function (c) {
+      var tr = el("tr"); tr.appendChild(el("td", null, c));
+      cols.forEach(function (t) {
+        var v = grid[c][t] || 0;
+        var td = el("td", { "class": "heat" }, String(v));
+        var pct = Math.round(v / maxCell * 45);
+        td.style.background = "color-mix(in srgb, var(--accent) " + pct + "%, var(--surface))";
+        tr.appendChild(td);
+      });
+      tr.appendChild(el("td", { "class": "num" }, String(byCounty[c] || 0)));
+      if (curHasSubs) tr.appendChild(el("td", { "class": "num" }, share(sentBy[c])));
+      tb.appendChild(tr);
+    });
+    heat.appendChild(tb);
+
+    // Forms table
+    var ft = $("forms"); ft.innerHTML = "";
+    var fh = el("thead"), fr = el("tr");
+    var formSent = curHasSubs ? sentCounts(every, function (r) { return r.form || "(not given)"; }) : {};
+    (curHasSubs ? ["Form", "Case type", "Flagged", "Share of filings sent", "Top problem", "Share with top problem"] : ["Form", "Case type", "Flagged", "Top problem", "Share with top problem"]).forEach(function (h) { fr.appendChild(el("th", h === "Flagged" || /^Share/.test(h) ? { "class": "num" } : null, h)); });
+    fh.appendChild(fr); ft.appendChild(fh);
+    var fb = el("tbody"), byForm = {};
+    rs.forEach(function (r) { var key = r.form || "(not given)"; (byForm[key] = byForm[key] || { ct: r.caseType, rs: [] }).rs.push(r); });
+    Object.keys(byForm).sort(function (a, b) { return byForm[b].rs.length - byForm[a].rs.length; }).forEach(function (f) {
+      var g = byForm[f], top = topEntries(countTags(g.rs))[0];
+      var tr = el("tr");
+      tr.appendChild(el("td", null, f));
+      tr.appendChild(el("td", null, g.ct));
+      tr.appendChild(el("td", { "class": "num" }, String(g.rs.length)));
+      if (curHasSubs) tr.appendChild(el("td", { "class": "num" }, share(formSent[f])));
+      tr.appendChild(el("td", null, top ? top[0] : ""));
+      tr.appendChild(el("td", { "class": "num" }, top ? Math.round(top[1] / g.rs.length * 100) + "%" : ""));
+      fb.appendChild(tr);
+    });
+    ft.appendChild(fb);
+
+    renderMap();
+    var found = renderInsights(rs, every);
+    renderSummary(rs, every, te, topC, found);
+    renderTimes(rs, every);
+    $("evPanel").hidden = dataMode !== "sample";
+    if (dataMode === "sample") renderEvent();
+  }
+
+  // ---------- Data line: which data is showing ----------
+  function renderDataLine() {
+    var box = $("dataLine"); box.innerHTML = "";
+    var p = el("p", { "class": "hint", id: "dataText", tabindex: "-1" });
+    if (dataMode === "sample") {
+      p.appendChild(document.createTextNode("Showing the made-up sample: 8 pilot counties, January to October 2026. To try your own export, use "));
+      p.appendChild(el("a", { href: "#import" }, "Import"));
+      p.appendChild(document.createTextNode("."));
+      box.appendChild(p);
+      return;
+    }
+    var sentN = records.filter(function (r) { return r.sentToModel; }).length;
+    p.textContent = "Showing only your rows: " + records.length.toLocaleString() + " filings from " + myLabel + ", " + monthLabel(curMonths[0]) + " to " + monthLabel(curMonths[curMonths.length - 1]) + ". "
+      + (sentN ? "They stay in this browser, except " + sentN + (sentN === 1 ? " reason" : " reasons") + " the keyword rules could not sort, sent to " + MODEL_NAME + " with names and numbers taken out." : "They stay in this browser and are not sent anywhere.");
+    box.appendChild(p);
+    var b = el("button", { type: "button", "class": "linkish" }, "Show the made-up sample");
+    b.addEventListener("click", function () { useData("sample"); var t = $("dataText"); if (t) t.focus(); });
+    box.appendChild(b);
+  }
+

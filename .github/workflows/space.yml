@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths:
-      - docs/prototype/**
+      - demo/**
       - docs/assets/**
       - space/**
       - scripts/build-space.sh
