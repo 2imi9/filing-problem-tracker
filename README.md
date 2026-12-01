@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/cover.png" alt="Filing Problem Tracker. Tag, patterns, fixes. An Indiana courthouse drawn in ASCII characters." width="960">
+  <img src="docs/assets/cover.png" alt="Filing Problem Tracker, beside an Indiana courthouse drawn in ASCII characters." width="960">
 </p>
 
 # <img src="docs/assets/mark.svg" alt="" width="28"> Filing Problem Tracker
