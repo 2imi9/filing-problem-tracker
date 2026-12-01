@@ -1,0 +1,3 @@
+# The demo build matches whole lines, so these files keep Unix line endings on every computer.
+demo/** text eol=lf
+scripts/*.sh text eol=lf

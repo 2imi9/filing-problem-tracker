@@ -58,7 +58,9 @@ next-env.d.ts
 /.review-tmp/
 
 
-# local Kev model files, Python caches and the demo build
+# local model files, Python caches, the demo build and folders older scripts left behind
+.openjev/
+/site/
 .kev/
 __pycache__/
 space-build/

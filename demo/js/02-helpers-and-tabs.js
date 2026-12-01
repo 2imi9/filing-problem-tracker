@@ -26,7 +26,7 @@
   function outcomeClass(o) { return o === "Rejected" ? "r" : (o === "Returned to fix" ? "f" : "a"); }
   function outcomeShort(o) { return o === "Rejected" ? "Reject" : (o === "Returned to fix" ? "Fix" : "Pass"); }
 
-  // ---------- View routing ----------
+  // ---------- Tabs: which of the three views is showing ----------
   var VIEWS = ["log", "import", "dashboard"], currentView = "log";
   function show() {
     var v = (location.hash || "#log").slice(1);

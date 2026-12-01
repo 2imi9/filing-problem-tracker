@@ -1,22 +1,4 @@
   // ---------- Keyword rules and the note scrub ----------
-  var SAMPLE_CSV = [
-    "date,county,case_type,form,reason",
-    "2026-09-02,Hamilton,Small claims,Small claims notice of claim,no signature on page 2",
-    "2026-09-03,Hamilton,Small claims,Small claims notice of claim,Filed in wrong county - defendant lives in Marion",
-    "2026-09-05,Monroe,Family,\"Petition for dissolution, with children\",not notarized; fee waiver form missing",
-    "2026-09-08,Tippecanoe,Eviction,Tenant answer or request for hearing,cites a case that does not exist (possible AI)",
-    "2026-09-10,Vanderburgh,Protective order,Petition for order of protection,needs dates and description of incidents",
-    "2026-09-11,St. Joseph,Family,Petition to modify child support,used old version of form",
-    "2026-09-12,Monroe,Small claims,Small claims counterclaim,no address for defendant; unsigned",
-    "2026-09-15,Hamilton,Name change,Petition for change of name,called filer - will bring in tomorrow",
-    "2026-09-16,Vanderburgh,Small claims,Small claims notice of claim,filing fee not paid",
-    "2026-09-17,Monroe,Small claims,Small claims notice of claim,did not bring the money to file",
-    "2026-09-18,St. Joseph,Eviction,Tenant answer or request for hearing,page 3 missing / scan unreadable",
-    "2026-09-21,Lake,Protective order,Petition for order of protection,describes only one incident; stalking needs repeated conduct",
-    "2026-09-22,Allen,Protective order,Petition for order of protection,petition tells about being followed home last week and nothing else"
-  ].join("\n");
-  $("csvText").value = SAMPLE_CSV;
-
   // Keyword rules: clerk free text to categories. Each rule also says why, in the clerk's own words.
   var ONE_INCIDENT = /\b(only|just)\s+(one|1|a single)\s+(incident|event|time|occasion|instance)\b|\bsingle (incident|event|occasion)\b|\bone[- ]time\b|\bonce\b|\bisolated\b/i;
   var RULES = [
@@ -48,7 +30,6 @@
     });
     return out;
   }
-  function classify(reason) { return classifyWhy(reason).map(function (o) { return o.tag; }); }
 
   // Takes out what looks like a name, case number, phone or email before a note is saved or sent anywhere.
   var KEEP_WORDS = ("I Indiana County Court Clerk Judge Petitioner Respondent Filer Plaintiff Defendant Odyssey AI OpenJev The This It Missing Wrong Citation Not Pages Protective Order Petition Small Claims Notice Form Eviction Family Name Change Tenant Answer " + COUNTIES.join(" ") + " St Joseph " +

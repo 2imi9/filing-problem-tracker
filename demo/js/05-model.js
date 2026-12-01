@@ -1,7 +1,8 @@
   // ---------- Sorting model (Kev) ----------
-  // Sorting model. Used only where the page is served next to the model at the same address: Kev-0.8B on
-  // this computer by scripts/serve-local.py or on the Hugging Face Space by space/server.py. The static site
-  // never looks for it. Kev only picks; OpenJev on a Space could also write its reasoning (/v1/explain).
+  // Used only where the page is served next to the model at the same address: Kev-0.8B on this computer
+  // (scripts/serve-local.py) or on the Hugging Face Space (space/server.py). A copy opened as a file never
+  // looks for it. Kev only picks. The "thinking" code (MODEL_WRITES, /v1/explain) is kept for a model that
+  // can also write its reasoning; no server in this repo offers that.
   var ON_THIS_COMPUTER = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   var MODEL_HOST = ON_THIS_COMPUTER || /\.hf\.space$/.test(location.hostname);
   var MODEL_PLACE = ON_THIS_COMPUTER ? "on this computer" : "in this Space", MODEL_WRITES = !ON_THIS_COMPUTER;
@@ -30,18 +31,6 @@
     return fetch(url, options).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
   }
   var NONE_OF_THESE = "None of these";
-  var TAG_HELP = {
-    "Missing signature": "The filing or a page of it was not signed.",
-    "Wrong form": "The wrong form, or an old version of the form, was used.",
-    "Wrong county or court": "It was filed in a county or court that cannot hear it.",
-    "Missing required details": "Facts the form asks for were left out, such as dates, amounts or a description.",
-    "Missing fee or fee waiver": "The filing fee was not paid and no fee waiver was filed.",
-    "Citation not found or wrong": "It cites a case or statute that does not exist or does not say that.",
-    "Missing addresses for service": "An address needed to serve the other party is missing.",
-    "Not verified or notarized": "It needed to be sworn, verified or notarized and was not.",
-    "Pages missing or unreadable": "Pages are missing, blank or cannot be read.",
-    "Missing repeated-conduct facts": "A stalking or harassment petition describes only one incident, but the law asks for repeated or continuing conduct."
-  };
   // The reason the model gives for each problem. It picks one problem; it never writes its own text.
   var REASONS = [
     [REPEATED, "the note says the petition describes only one incident, not repeated conduct"],

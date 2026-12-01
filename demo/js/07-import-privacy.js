@@ -51,16 +51,3 @@
     });
     return { text: text.replace(/\[removed\](?:[\s,]+\[removed\])+/g, "[removed]"), n: n };
   }
-  // Odyssey-style case types ("PO - Protective Order", "SC") to the tracker's case types. Others are kept as written.
-  function matchCase(v) {
-    v = (v || "").trim(); if (!v) return "";
-    var lc = v.toLowerCase();
-    for (var i = 0; i < caseNames.length; i++) if (caseNames[i].toLowerCase() === lc) return caseNames[i];
-    if (/^po\b|protective order|order of protection/.test(lc)) return "Protective order";
-    if (/name change|change of name/.test(lc)) return "Name change";
-    if (/^sc\b|small claim/.test(lc)) return "Small claims";
-    if (/^ev\b|evict/.test(lc)) return "Eviction";
-    if (/^(dc|dn|dr)\b|domestic relations|dissolution|family|child support|custody/.test(lc)) return "Family";
-    return v;
-  }
-

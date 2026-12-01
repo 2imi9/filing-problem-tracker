@@ -27,7 +27,8 @@ It sits next to Odyssey and e-filing and never connects to them. Today it reads 
 | `demo/` | The live demo: `page.html`, `styles.css` and the numbered files in `js/`, joined in name order into one page. |
 | `space/` | The Hugging Face Space: a small server that serves the demo next to Kev. |
 | `src/`, `supabase/` | The Next.js app with sign-in and a database. Its tests are in `tests/` and `e2e/`. |
-| `scripts/` | Build the demo, run it with Kev on a Mac, check the Space. |
+| `scripts/` | Build the demo, run it with Kev on a Mac, check the Space, plus the app's bundle check and seed generator. |
+| `docs/assets/` | README images. The mark and header picture are also copied into the demo build. |
 | `specs/` | Spec, plan and decisions. |
 
 ## Run it

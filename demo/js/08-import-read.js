@@ -1,4 +1,23 @@
-  // ---------- Import: read the CSV, match columns, counties, dates and status ----------
+  // ---------- Import: read the CSV, match columns, counties, case types, dates and status ----------
+  // The made-up rows the Import tab starts with.
+  var SAMPLE_CSV = [
+    "date,county,case_type,form,reason",
+    "2026-09-02,Hamilton,Small claims,Small claims notice of claim,no signature on page 2",
+    "2026-09-03,Hamilton,Small claims,Small claims notice of claim,Filed in wrong county - defendant lives in Marion",
+    "2026-09-05,Monroe,Family,\"Petition for dissolution, with children\",not notarized; fee waiver form missing",
+    "2026-09-08,Tippecanoe,Eviction,Tenant answer or request for hearing,cites a case that does not exist (possible AI)",
+    "2026-09-10,Vanderburgh,Protective order,Petition for order of protection,needs dates and description of incidents",
+    "2026-09-11,St. Joseph,Family,Petition to modify child support,used old version of form",
+    "2026-09-12,Monroe,Small claims,Small claims counterclaim,no address for defendant; unsigned",
+    "2026-09-15,Hamilton,Name change,Petition for change of name,called filer - will bring in tomorrow",
+    "2026-09-16,Vanderburgh,Small claims,Small claims notice of claim,filing fee not paid",
+    "2026-09-17,Monroe,Small claims,Small claims notice of claim,did not bring the money to file",
+    "2026-09-18,St. Joseph,Eviction,Tenant answer or request for hearing,page 3 missing / scan unreadable",
+    "2026-09-21,Lake,Protective order,Petition for order of protection,describes only one incident; stalking needs repeated conduct",
+    "2026-09-22,Allen,Protective order,Petition for order of protection,petition tells about being followed home last week and nothing else"
+  ].join("\n");
+  $("csvText").value = SAMPLE_CSV;
+
   function parseCSV(text) {
     var rows = [], row = [], cur = "", q = false;
     for (var i = 0; i < text.length; i++) {
@@ -151,5 +170,17 @@
     if (/accept|approv|docketed|^filed$|^complete/.test(s)) return ACCEPTED;
     if (/pending|review|submitted|queue|process|cancel|withdr|draft|fail|error/.test(s)) return null;
     return reason ? "Rejected" : null;
+  }
+  // Odyssey-style case types ("PO - Protective Order", "SC") to the tracker's case types. Others are kept as written.
+  function matchCase(v) {
+    v = (v || "").trim(); if (!v) return "";
+    var lc = v.toLowerCase();
+    for (var i = 0; i < caseNames.length; i++) if (caseNames[i].toLowerCase() === lc) return caseNames[i];
+    if (/^po\b|protective order|order of protection/.test(lc)) return "Protective order";
+    if (/name change|change of name/.test(lc)) return "Name change";
+    if (/^sc\b|small claim/.test(lc)) return "Small claims";
+    if (/^ev\b|evict/.test(lc)) return "Eviction";
+    if (/^(dc|dn|dr)\b|domestic relations|dissolution|family|child support|custody/.test(lc)) return "Family";
+    return v;
   }
 
