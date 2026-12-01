@@ -6,7 +6,7 @@
 
 A small web tool for Indiana trial courts. Clerks tag why a filing from someone without a lawyer was rejected, and court leaders see which problems are most common and whether a fix helped.
 
-**Live demo:** https://filing-problem-tracker.onrender.com
+**Live demo:** https://huggingface.co/spaces/2imi9/filing-problem-tracker
 
 > [!NOTE]
 > Student prototype for Northeastern CS4535 AI for Impact, Team 1. Not affiliated with the Indiana courts. All data is made up, and it gives no legal advice.
@@ -14,11 +14,11 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 ## What it does
 
 - **Tag a filing.** A clerk picks the county, case type and form, types a short note, accepts or changes the suggested problem, and saves. No names or case numbers.
-- **Import past filings.** Paste or upload a spreadsheet export with any column names and the tool sorts each typed reason into the same problem list. The dashboard can then show only those rows.
+- **Import past filings.** Paste or upload a spreadsheet export with any column names, or try the made-up Odyssey-style export, and the tool sorts each typed reason into the same problem list. Name and contact columns are not kept, and names, phone numbers, emails and case numbers in the reasons show as a mosaic. The dashboard can then show only those rows.
 - **Dashboard.** The most common problems by county, case type and form, the share of filings sent back, when they were sent, an Indiana county map with a breakdown for each county, a short list of where to act first, and CSV or PDF exports.
 - **Before and after.** Whether a change, such as a revised form, reduced a problem.
 
-It sits next to Odyssey and e-filing and never connects to them.
+It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the Import step shows how it could later read from the court data warehouse or an e-filing link.
 
 ## Run it
 
@@ -31,13 +31,13 @@ Open http://localhost:3000 and choose a demo role. With no settings the app runs
 
 - **Supabase mode.** Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`) and apply `supabase/migrations` to run on Postgres with invite-only sign-in.
 - **Checks.** `npm run verify` runs lint, type checking, unit and access-rule tests, a build, the bundle check and the browser tests.
-- **Static demo.** The live demo above is a single HTML file: `sh scripts/build-site.sh` builds it into `site/`.
+- **Static demo.** The live demo is a single HTML file, `docs/prototype/filing_tracker.html`. Each merge to `main` updates the Hugging Face Space; `sh scripts/build-space.sh` builds the same files locally.
 
 The [quickstart](specs/001-filing-problem-tracker/quickstart.md) has the settings and the steps.
 
 ## Where AI is used
 
-When a decision model is running, [Kev-0.8B](https://huggingface.co/jaredpalmer/kev-0.8b) on a Mac or the Hugging Face Space (see the [quickstart](specs/001-filing-problem-tracker/quickstart.md)), it suggests a problem while a clerk types a note and sorts the import rows the keyword rules cannot. It picks a problem and a reason from a fixed list and writes nothing of its own; each AI tag is labelled. The clerk accepts or changes every suggestion, and names and case numbers are taken out of a note before it is sent. The dashboard uses no AI, and every number is counted by code. On the Space, the dashboard's chat panel is a preview of a proposed AI feature: code writes its summary and answers from the counts, and it says so. The Render demo runs no AI: its suggestions come from keyword rules and say so.
+When a decision model is running, [Kev-0.8B](https://huggingface.co/jaredpalmer/kev-0.8b) on a Mac or the Hugging Face Space (see the [quickstart](specs/001-filing-problem-tracker/quickstart.md)), it suggests a problem while a clerk types a note and sorts the import rows the keyword rules cannot. It picks a problem and a reason from a fixed list and writes nothing of its own; each AI tag is labelled. The clerk accepts or changes every suggestion, and names and case numbers are taken out of a note before it is sent. The dashboard uses no AI, and every number is counted by code. On the Space, the dashboard's chat panel is a preview of a proposed AI feature: code writes its summary and answers from the counts, and it says so. Copies without a model (opening the HTML file on its own) run no AI: their suggestions come from keyword rules and say so.
 
 ## Docs
 
