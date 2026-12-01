@@ -277,7 +277,14 @@ svg text { fill: var(--muted); font-family: var(--font-data); font-size: 11px; }
 .chat-form .send:disabled { background: var(--quiet); color: var(--muted); cursor: default; }
 .chat-form .send svg { width: 18px; height: 18px; }
 .chat > .by { margin: 0; padding: 2px 16px 12px; text-align: center; }
-.county-panel h3, .kpi .v.sm, #heat td:first-child { overflow-wrap: anywhere; }
+.county-panel h3, .kpi .v.sm { overflow-wrap: anywhere; }
+/* County names wrap between words, never inside one. */
+#heat td:first-child { overflow-wrap: break-word; }
+/* A row of the county table goes to that county on the map. */
+#heat tbody tr { cursor: pointer; }
+#heat tbody tr:hover td:first-child .linkish { text-decoration-thickness: 2px; }
+#heat td .linkish { color: var(--ink); text-align: left; min-height: 24px; text-decoration-color: var(--muted); }
+#mapTitle:focus { outline: none; }
 #heat th.right { text-align: right; }
 #times th.num, #times td.mid { text-align: center; }
 #times th:last-child { text-align: right; }
@@ -301,6 +308,14 @@ td.mid { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .filter-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
 .filter-row .filters { flex: 1 1 560px; }
 .filter-row .menu > summary { min-height: 44px; padding-block: 0; }
+/* On a wide screen the filters stay under the tabs while the dashboard scrolls. On a phone they would take too much of the screen. */
+@media (min-width: 821px) and (min-height: 750px) {
+  html:has(#view-dashboard:not([hidden])) { scroll-padding-top: 164px; }  /* tabs plus the held filters, so focus never lands under them */
+  .filter-row .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* one row, so the bar keeps its height */
+  #filterBar { position: sticky; top: 53px; z-index: 4; background: var(--bg); margin: -12px -8px; padding: 12px 8px; }
+  #filterBar.stuck { box-shadow: 0 1px 0 var(--line); }
+}
+@media (min-width: 375px) and (max-width: 640px) { .filter-row .filters { grid-template-columns: 1fr 1fr; flex-basis: 100%; } }
 .county-panel { display: grid; gap: 18px; min-width: 0; }
 .county-panel h3 { font-family: var(--font-head); font-weight: 600; font-size: 1.6rem; line-height: 1.2; margin: 0; }
 .county-panel .big { font-family: var(--font-data); font-size: 2.6rem; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -312,6 +327,8 @@ td.mid { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
   header.top, .tabbar, footer, .skip, button, #view-log, #view-import, .menu, .chat, .fixbox { display: none !important; }
   body { background: #fff; } main .wrap { padding-block: 0; }
   .panel { break-inside: avoid; }
+  #filterBar { position: static; background: none; box-shadow: none !important; }
+  #heat td button { display: inline !important; text-decoration: none; }  /* county names are buttons on screen, plain text on paper */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 footer { border-top: 1px solid var(--line); background: var(--surface); }

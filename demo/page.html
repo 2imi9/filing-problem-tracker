@@ -115,7 +115,7 @@
     </section>
 
     <!-- Tab 1: dashboard (court leaders). The page opens here. -->
-    <section class="view" id="view-dashboard" aria-labelledby="h-dash">
+    <section class="view" id="view-dashboard" aria-label="Dashboard">
       <p class="intro">Where filings get sent back, on which forms, when, and what to fix first.</p>
       <div class="data-line" id="dataLine"></div>
       <div class="synth" id="synth" hidden></div>
@@ -126,19 +126,8 @@
         <form class="chat-form" id="askForm"><label class="sr" for="askQ">Your question</label><input type="text" id="askQ" maxlength="160" autocomplete="off" placeholder="Ask about these filings..."><button type="submit" class="send" id="askSend" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
         <p class="by" id="askBy">Preview: code answers from the counts on this page. Your questions stay in this browser.</p>
       </aside>
-      <div class="panel plain">
-        <h2>By county <small>click a county to filter</small></h2>
-        <div class="map-grid">
-          <figure class="map">
-            <svg id="inMap" viewBox="-6 -6 312 485" role="group" aria-label="Map of Indiana's 92 counties, shaded by flagged filings"></svg>
-            <figcaption class="legend" id="mapLegend"></figcaption>
-          </figure>
-          <div class="county-panel" id="countyPanel" aria-live="polite"></div>
-        </div>
-        <p class="hint" id="mapHint">County lines from the US Census Bureau (public domain). The made-up sample covers 8 pilot counties; the other 84 have no data.</p>
-      </div>
-      <div class="panel plain">
-        <h2 id="h-dash" class="sr">Filters</h2>
+      <div class="panel plain" id="filterBar">
+        <h2 class="sr">Filters</h2>
         <div class="filter-row">
           <div class="filters">
             <label class="f">County<select id="fCounty"></select></label>
@@ -158,6 +147,17 @@
           </details>
         </div>
       </div>
+      <div class="panel plain" id="mapPanel">
+        <h2 id="mapTitle" tabindex="-1">By county <small>click a county to filter</small></h2>
+        <div class="map-grid">
+          <figure class="map">
+            <svg id="inMap" viewBox="-6 -6 312 485" role="group" aria-label="Map of Indiana's 92 counties, shaded by flagged filings"></svg>
+            <figcaption class="legend" id="mapLegend"></figcaption>
+          </figure>
+          <div class="county-panel" id="countyPanel" aria-live="polite"></div>
+        </div>
+        <p class="hint" id="mapHint">County lines from the US Census Bureau (public domain). The made-up sample covers 8 pilot counties; the other 84 have no data.</p>
+      </div>
       <div class="kpis" id="kpis"></div>
       <div class="panel plain">
         <h2>Where to act first <small>from the filings shown</small></h2>
@@ -176,7 +176,7 @@
         </div>
       </div>
       <div class="panel plain">
-        <h2>Problems by county <small>flagged filings with each problem</small></h2>
+        <h2>Problems by county <small>flagged filings with each problem; click a county to see it on the map</small></h2>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by county"><table id="heat"></table></div>
       </div>
       <div class="panel plain">

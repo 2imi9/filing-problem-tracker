@@ -10,6 +10,20 @@
       if (back) back.focus();
     }
   }
+  // From a row of the Problems by county table: choose that county, then go up to the map.
+  function showOnMap(name) {
+    mapNote = "";
+    $("fCounty").value = name;
+    renderDashboard();
+    var onMap = null;
+    $("inMap").querySelectorAll("path[data-county]").forEach(function (p) { if (p.getAttribute("data-county") === name) onMap = p; });
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The map is taller than a short window: a county that would end below the screen is centred instead.
+    var panel = $("mapPanel"), lead = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var low = !!onMap && onMap.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + lead + 16 > window.innerHeight;
+    (low ? onMap : panel).scrollIntoView({ behavior: calm ? "auto" : "smooth", block: low ? "center" : "start" });
+    (onMap || $("mapTitle")).focus({ preventScroll: true });  // a value that is not an Indiana county has no shape to focus
+  }
   var mapByRate = false;
   function focusVisible(e) { try { return e.matches(":focus-visible"); } catch (x) { return true; } }
   function renderMap() {
@@ -132,7 +146,7 @@
     if (sel) {
       var all2 = el("button", { type: "button", "class": "linkish" }, "Show all counties");
       all2.addEventListener("click", function () { pickCounty(sel); });
-      box.appendChild(el("p", { "class": "hint" }, "Export, under the map, now gets only " + sel + "."));
+      box.appendChild(el("p", { "class": "hint" }, "Export, above the map, now gets only " + sel + "."));
       box.appendChild(all2);
     }
   }
