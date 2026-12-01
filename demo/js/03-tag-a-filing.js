@@ -1,4 +1,4 @@
-  // ---------- Tab 1: tag a filing ----------
+  // ---------- Tab 2: tag a filing ----------
   var selTags = [], selOutcome = "Rejected", startedAt = null;
   fillSelect($("logCounty"), COUNTIES, "Select county");
   fillSelect($("logCase"), caseNames, "Select case type");

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/cover.png" alt="Filing Problem Tracker. Tag, patterns, fixes. An Indiana courthouse drawn in ASCII characters." width="960">
+  <img src="docs/assets/cover.png" alt="Filing Problem Tracker, beside an Indiana courthouse drawn in ASCII characters." width="960">
 </p>
 
 # <img src="docs/assets/mark.svg" alt="" width="28"> Filing Problem Tracker
@@ -13,10 +13,10 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 
 ## What it does
 
+- **Dashboard.** The demo opens here. The most common problems by county, case type and form, the share of filings sent back, when they were sent, an Indiana county map with a breakdown for each county, a short list of where to act first, and CSV or PDF exports.
+- **Before and after.** Whether a change, such as a revised form, reduced a problem.
 - **Tag a filing.** A clerk picks the county, case type and form, types a short note, accepts or changes the suggested problem, and saves. No names or case numbers.
 - **Import past filings.** Paste or upload a spreadsheet export with any column names, or try the made-up Odyssey-style export, and the tool sorts each typed reason into the same problem list. Name and contact columns are not kept, and names, phone numbers, emails and case numbers in the reasons show as a mosaic. The dashboard can then show only those rows.
-- **Dashboard.** The most common problems by county, case type and form, the share of filings sent back, when they were sent, an Indiana county map with a breakdown for each county, a short list of where to act first, and CSV or PDF exports.
-- **Before and after.** Whether a change, such as a revised form, reduced a problem.
 
 It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the Import step shows how it could later read from the court data warehouse or an e-filing link.
 

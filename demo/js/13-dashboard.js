@@ -1,4 +1,4 @@
-  // ---------- Tab 3: dashboard ----------
+  // ---------- Tab 1: dashboard ----------
   var monthsAll = [];  // the made-up sample's months
   for (var m = 1; m <= 10; m++) monthsAll.push("2026-" + pad(m));
   // Lists for the filters and the map, from whichever data is showing.
@@ -54,6 +54,13 @@
   }
   refreshDims();
   ["fCounty", "fCase", "fFrom", "fTo"].forEach(function (id) { $(id).addEventListener("change", renderDashboard); });
+  // On a wide screen the filters stay under the tabs (styles.css). Once they are held there they get a line underneath.
+  function markStuck() {
+    var bar = $("filterBar"), cs = getComputedStyle(bar);
+    bar.classList.toggle("stuck", cs.position === "sticky" && window.scrollY > 0 && bar.getBoundingClientRect().top <= parseFloat(cs.top) + 1);
+  }
+  window.addEventListener("scroll", markStuck, { passive: true });
+  window.addEventListener("resize", markStuck);
   fillSelect($("evSel"), EVENTS.map(function (e) { return { value: e.id, label: e.name }; }));
   fillSelect($("evTag"), TAGS);
   $("evSel").addEventListener("change", function () { $("evTag").value = currentEvent().tag; renderEvent(); });
@@ -136,7 +143,12 @@
     var countiesShown = $("fCounty").value ? [$("fCounty").value] : curCounties.filter(function (c) { return dataMode === "sample" ? COUNTIES.indexOf(c) >= 0 || byCounty[c] : byCounty[c] || sentBy[c]; });
     countiesShown.forEach(function (c) { grid[c] = countTags(rs.filter(function (r) { return r.county === c; })); cols.forEach(function (t) { maxCell = Math.max(maxCell, grid[c][t] || 0); }); });
     countiesShown.forEach(function (c) {
-      var tr = el("tr"); tr.appendChild(el("td", null, c));
+      // The whole row goes to this county on the map; the name is a button so the keyboard can do it too.
+      var tr = el("tr"), name = el("td");
+      name.appendChild(el("button", { type: "button", "class": "linkish", title: isCounty(c) ? "See " + c + " on the map" : "Show only " + c }, c));
+      tr.appendChild(name);
+      // A click that ends a text selection is not a request to go to the map.
+      tr.addEventListener("click", function (e) { if (!e.target.closest("button") && String(window.getSelection())) return; showOnMap(c); });
       cols.forEach(function (t) {
         var v = grid[c][t] || 0;
         var td = el("td", { "class": "heat" }, String(v));
@@ -177,6 +189,7 @@
     renderTimes(rs, every);
     $("evPanel").hidden = dataMode !== "sample";
     if (dataMode === "sample") renderEvent();
+    markStuck();
   }
 
   // ---------- Data line: which data is showing ----------
