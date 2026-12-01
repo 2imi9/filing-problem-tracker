@@ -1,4 +1,4 @@
-  // ---------- Tab 3: dashboard ----------
+  // ---------- Tab 1: dashboard ----------
   var monthsAll = [];  // the made-up sample's months
   for (var m = 1; m <= 10; m++) monthsAll.push("2026-" + pad(m));
   // Lists for the filters and the map, from whichever data is showing.

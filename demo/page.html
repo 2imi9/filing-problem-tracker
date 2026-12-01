@@ -27,9 +27,9 @@
 <div class="tabbar">
   <div class="wrap">
     <nav class="tabs" aria-label="Views">
-      <a href="#log"><span class="n">1</span>Tag a filing <small>clerk</small></a>
-      <a href="#import"><span class="n">2</span>Import <small>past rejections</small></a>
-      <a href="#dashboard"><span class="n">3</span>Dashboard <small>court leaders</small></a>
+      <a href="#dashboard"><span class="n">1</span>Dashboard <small>court leaders</small></a>
+      <a href="#log"><span class="n">2</span>Tag a filing <small>clerk</small></a>
+      <a href="#import"><span class="n">3</span>Import <small>past rejections</small></a>
     </nav>
   </div>
 </div>
@@ -37,8 +37,8 @@
 <main id="main">
   <div class="wrap">
 
-    <!-- View 1: clerk tagging -->
-    <section class="view" id="view-log" aria-labelledby="h-log">
+    <!-- Tab 2: tag a filing (clerk) -->
+    <section class="view" id="view-log" aria-labelledby="h-log" hidden>
       <p class="intro">Tag what was wrong with a filing that was sent back. No names or case numbers.</p>
       <div class="grid-2">
         <form class="panel" id="logForm" novalidate>
@@ -50,7 +50,7 @@
           </div>
           <p class="status err" id="logErr" role="alert" hidden></p>
           <label class="f">What was wrong, in your words (optional)<input type="text" id="logNote" maxlength="200" autocomplete="off" placeholder="e.g. only one incident described. No names or case numbers."></label>
-          <p class="hint ai-line" id="aiLine">Keyword rules suggest here. The <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker">Hugging Face copy</a> uses Kev (AI).</p>
+          <p class="hint ai-line" id="aiLine">Keyword rules suggest here. The <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker#log">Hugging Face copy</a> uses Kev (AI).</p>
           <div class="suggest" id="suggest" aria-live="polite" hidden></div>
           <div class="label-sm" id="tagsLabel">What was wrong? Click all that apply.</div>
           <div class="chips" id="logTags" role="group" aria-labelledby="tagsLabel"></div>
@@ -70,12 +70,12 @@
       </div>
     </section>
 
-    <!-- View 2: CSV import -->
+    <!-- Tab 3: import a CSV export -->
     <section class="view" id="view-import" aria-labelledby="h-import" hidden>
       <p class="intro">Paste or upload a CSV export. Each reason is sorted into the same problem list.</p>
       <div class="panel">
         <h2 id="h-import">Import a filing export</h2>
-        <p class="hint">Any column names work. A date and a reason are needed; a status column lets accepted filings count. <span id="modelLine">Keyword rules sort the rows here; the <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker">Hugging Face copy</a> adds Kev (AI).</span> <button type="button" class="linkish" id="csvDemo">Try a made-up Odyssey-style export</button> or <button type="button" class="linkish" id="csvDownload">download it</button>. <button type="button" class="linkish" id="connectLink">How it connects to Odyssey</button></p>
+        <p class="hint">Any column names work. A date and a reason are needed; a status column lets accepted filings count. <span id="modelLine">Keyword rules sort the rows here; the <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker#import">Hugging Face copy</a> adds Kev (AI).</span> <button type="button" class="linkish" id="csvDemo">Try a made-up Odyssey-style export</button> or <button type="button" class="linkish" id="csvDownload">download it</button>. <button type="button" class="linkish" id="connectLink">How it connects to Odyssey</button></p>
         <label class="f">CSV text<textarea id="csvText" rows="12" spellcheck="false"></textarea></label>
         <div class="actions">
           <button class="btn" type="button" id="csvSort">Sort into categories</button>
@@ -114,8 +114,8 @@
       </div>
     </section>
 
-    <!-- View 3: dashboard -->
-    <section class="view" id="view-dashboard" aria-labelledby="h-dash" hidden>
+    <!-- Tab 1: dashboard (court leaders). The page opens here. -->
+    <section class="view" id="view-dashboard" aria-labelledby="h-dash">
       <p class="intro">Where filings get sent back, on which forms, when, and what to fix first.</p>
       <div class="data-line" id="dataLine"></div>
       <div class="synth" id="synth" hidden></div>

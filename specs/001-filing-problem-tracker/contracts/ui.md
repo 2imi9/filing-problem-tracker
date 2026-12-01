@@ -13,6 +13,8 @@ The approved look is the demo in `demo/`. The app matches it, and adds the pages
   | Leader | 1 Dashboard, 2 Workspace, 3 How it's used |
   | Admin | 1 Tag a filing, 2 Import, 3 Dashboard, 4 Workspace, 5 How it's used, 6 Admin |
 
+  (demo) The demo has no roles: its tabs are 1 Dashboard, 2 Tag a filing, 3 Import, and it opens on the Dashboard.
+
   The account menu and the light and dark switch sit at the right end of the bar. Tabs never wrap: on a narrow screen the row scrolls sideways and the page does not. Changing page while scrolled past the header keeps the bar at the top and starts the new page at its first line. There is no sidebar and no bottom bar.
 - **Page body**: one intro sentence that fits on one line on desktop, then sections separated by plain rules with EB Garamond headings. No card frames around sections.
 - **Footer**: "Student prototype for CS4535 AI for Impact, Team 1. Not affiliated with the Indiana courts. Counties are real; every number and entry is made up. This tool does not give legal advice."
