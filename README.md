@@ -22,27 +22,36 @@ It sits next to Odyssey and e-filing and never connects to them. Today it reads 
 
 ## What's where
 
+The repo has two parts. The **demo** is the page behind the live link, and it is where new features land first. The **app** is the same tool built with Next.js, sign-in and a database; it is not deployed.
+
 | Folder | What it holds |
 |---|---|
-| `demo/` | The live demo: `page.html`, `styles.css` and the numbered files in `js/`, joined in name order into one page. |
-| `space/` | The Hugging Face Space: a small server that serves the demo next to Kev. |
-| `src/`, `supabase/` | The Next.js app with sign-in and a database. Its tests are in `tests/` and `e2e/`. |
+| `demo/` | **Demo.** `page.html`, `styles.css` and the numbered files in `js/`, joined in name order into one page. |
+| `space/` | **Demo.** The Hugging Face Space: a small server that serves the demo next to Kev. |
+| `src/`, `supabase/`, `tests/`, `e2e/` | **App.** The Next.js app, its database setup and its tests. |
 | `scripts/` | Build the demo, run it with Kev on a Mac, check the Space, plus the app's bundle check and seed generator. |
 | `docs/assets/` | README images. The mark and header picture are also copied into the demo build. |
 | `specs/` | Spec, plan and decisions. |
 
-## Run it
+## Run the demo
+
+```bash
+sh scripts/build-space.sh
+```
+
+Open `space-build/index.html`. Each merge to `main` updates the Hugging Face Space.
+
+## Run the app
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000 and choose a demo role. With no settings the app runs in demo mode on made-up data, so it needs no accounts, database or keys.
+Open http://localhost:3000 and choose a demo role. With no settings the app runs on made-up data, so it needs no accounts, database or keys.
 
 - **Supabase mode.** Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`) and apply `supabase/migrations` to run on Postgres with invite-only sign-in.
 - **Checks.** `npm run verify` runs lint, type checking, unit and access-rule tests, a build, the bundle check and the browser tests.
-- **Demo page.** `sh scripts/build-space.sh` builds the live demo into `space-build/`; open `space-build/index.html`. Each merge to `main` updates the Hugging Face Space.
 
 The [quickstart](specs/001-filing-problem-tracker/quickstart.md) has the settings and the steps.
 
