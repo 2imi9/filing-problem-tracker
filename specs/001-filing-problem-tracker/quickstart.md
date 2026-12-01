@@ -11,7 +11,7 @@ npm run dev
 
 Open http://localhost:3000 and choose a demo role. With no settings the app runs in demo mode: 900 made-up filings kept in memory, AI off. No accounts, database or keys are needed, and the data resets when the server restarts.
 
-The single-file demo behind the live link is separate: `sh scripts/build-site.sh` writes `site/index.html`, and `render.yaml` publishes it as a static site.
+The demo behind the live link is separate and lives in `demo/`: `page.html`, `styles.css` and the numbered files in `js/`. `sh scripts/build-space.sh` joins them into `space-build/index.html`, and each merge to `main` uploads that folder to the Hugging Face Space.
 
 ## Check it works
 
@@ -94,7 +94,7 @@ sh scripts/start-kev.sh           # terminal 1: Kev-0.8B on 127.0.0.1:8009
 python3 scripts/serve-local.py    # terminal 2: the tracker on http://localhost:8080
 ```
 
-The Tag and Import tabs say whether the model is ready. On Tag a filing, type a note such as "petitioner did not sign page 3": after you stop typing, "Kev (AI) suggests" appears with a reason and an Accept button. On Import, rows the keyword rules cannot sort come back marked "Kev (AI)" with a reason, or "Kev (AI) was not sure". Kev only picks from the list, so there is no "Show reasoning". Stop terminal 1 and the page falls back to the rules alone. OpenJev Flash 9B also works: `sh scripts/start-openjev.sh`, then `python3 scripts/serve-local.py --model-url http://127.0.0.1:3000`.
+The Tag and Import tabs say whether the model is ready. On Tag a filing, type a note such as "petitioner did not sign page 3": after you stop typing, "Kev (AI) suggests" appears with a reason and an Accept button. On Import, rows the keyword rules cannot sort come back marked "Kev (AI)" with a reason, or "Kev (AI) was not sure". Kev only picks from the list, so there is no "Show reasoning". Stop terminal 1 and the page falls back to the rules alone.
 
 ## Run the demo page on a Hugging Face Space (optional)
 

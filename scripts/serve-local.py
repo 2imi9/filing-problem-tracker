@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Serves the prototype on this computer and passes /v1/* to a local Kev server.
+"""Serves the demo on this computer and passes /v1/* to a local Kev server.
 
 The page and the model then share one address, so the browser needs no special
 permission and nothing leaves the machine. Standard library only.
 
     sh scripts/start-kev.sh          # terminal 1: Kev-0.8B, on 127.0.0.1:8009
     python3 scripts/serve-local.py   # terminal 2: the site, on http://localhost:8080
-
-OpenJev (scripts/start-openjev.sh) works too: --model-url http://127.0.0.1:3000
 """
 import argparse, json, os, subprocess, urllib.error, urllib.request
 from functools import partial
@@ -86,11 +84,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--model-url", default=os.environ.get("MODEL_URL", "http://127.0.0.1:8009"),
-                        help="the model server (default Kev on 127.0.0.1:8009; OpenJev is http://127.0.0.1:3000)")
+                        help="the model server (default Kev on 127.0.0.1:8009)")
     args = parser.parse_args()
-    subprocess.run(["sh", "scripts/build-site.sh"], cwd=ROOT, check=True)
+    subprocess.run(["sh", "scripts/build-space.sh"], cwd=ROOT, check=True)
     Handler.model_url = args.model_url.rstrip("/")
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(Handler, directory=os.path.join(ROOT, "site")))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(Handler, directory=os.path.join(ROOT, "space-build")))
     print(f"Tracker on http://localhost:{args.port}  (local model expected at {Handler.model_url})", flush=True)
     try:
         server.serve_forever()

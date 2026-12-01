@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     "test-results/**",
     ".review-shots/**",
     ".review-tmp/**",
+    // The demo page: its js files are parts of one function, joined by scripts/build-space.sh.
+    "demo/**",
+    "space-build/**",
   ]),
 ]);
 

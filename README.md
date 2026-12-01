@@ -20,6 +20,16 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 
 It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the Import step shows how it could later read from the court data warehouse or an e-filing link.
 
+## What's where
+
+| Folder | What it holds |
+|---|---|
+| `demo/` | The live demo: `page.html`, `styles.css` and the numbered files in `js/`, joined in name order into one page. |
+| `space/` | The Hugging Face Space: a small server that serves the demo next to Kev. |
+| `src/`, `supabase/` | The Next.js app with sign-in and a database. Its tests are in `tests/` and `e2e/`. |
+| `scripts/` | Build the demo, run it with Kev on a Mac, check the Space. |
+| `specs/` | Spec, plan and decisions. |
+
 ## Run it
 
 ```bash
@@ -31,7 +41,7 @@ Open http://localhost:3000 and choose a demo role. With no settings the app runs
 
 - **Supabase mode.** Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`) and apply `supabase/migrations` to run on Postgres with invite-only sign-in.
 - **Checks.** `npm run verify` runs lint, type checking, unit and access-rule tests, a build, the bundle check and the browser tests.
-- **Static demo.** The live demo is a single HTML file, `docs/prototype/filing_tracker.html`. Each merge to `main` updates the Hugging Face Space; `sh scripts/build-space.sh` builds the same files locally.
+- **Demo page.** `sh scripts/build-space.sh` builds the live demo into `space-build/`; open `space-build/index.html`. Each merge to `main` updates the Hugging Face Space.
 
 The [quickstart](specs/001-filing-problem-tracker/quickstart.md) has the settings and the steps.
 

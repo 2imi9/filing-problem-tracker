@@ -22,7 +22,7 @@ Decisions the plan depends on that the constitution does not already state.
 
 ## 4. The look comes from one approved demo
 
-- **Decision**: The single-file demo in `docs/prototype/filing_tracker.html` is the approved design, and the app follows it: a navy header with the project's own courthouse mark, numbered tabs pinned to the top, sections under plain rules, checkbox rows, one gold action per screen. The starting palette and type pairing came from the open-source `ui-ux-pro-max` design skill (MIT, github.com/nextlevelbuilder/ui-ux-pro-max-skill), queried for a government and legal internal tool, then cut back by hand. Tokens and rules are in [contracts/ui.md](contracts/ui.md).
+- **Decision**: The demo in `demo/` is the approved design, and the app follows it: a navy header with the project's own courthouse mark, numbered tabs pinned to the top, sections under plain rules, checkbox rows, one gold action per screen. The starting palette and type pairing came from the open-source `ui-ux-pro-max` design skill (MIT, github.com/nextlevelbuilder/ui-ux-pro-max-skill), queried for a government and legal internal tool, then cut back by hand. Tokens and rules are in [contracts/ui.md](contracts/ui.md).
 - **Rationale**: Clerks and judges need readable, keyboard-friendly screens that do not look like a generic generated dashboard.
 - **Alternatives considered**: A component library and a chart library (more to maintain, harder to keep accessible by default). A sidebar with icon navigation (the numbered tabs are clearer).
 

@@ -7,7 +7,7 @@ Reads the problems, reasons, wording and Kev's cut-off from the page, so the que
 Prints each answer, then how many were right and what the page would show at its cut-off. Fails if the server
 does not answer or fewer than MIN_RIGHT notes come back right. Standard library only.
 """
-import csv, json, os, re, sys, time, urllib.request
+import csv, glob, json, os, re, sys, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:7860").rstrip("/")
@@ -15,7 +15,7 @@ MIN_RIGHT = 40  # Kev-0.8B got 44 of the 54 when this wording was chosen
 NOTES = list(csv.DictReader(open(os.path.join(ROOT, "tests", "space", "notes.csv"), encoding="utf-8")))
 NONE = "None of these"
 
-html = open(os.path.join(ROOT, "docs", "prototype", "filing_tracker.html"), encoding="utf-8").read()
+html = "".join(open(p, encoding="utf-8").read() for p in sorted(glob.glob(os.path.join(ROOT, "demo", "js", "*.js"))))
 names = {"REPEATED": "Missing repeated-conduct facts", "NONE_OF_THESE": NONE}
 block = re.search(r"var REASONS = \[\n(.*?)\n  \];", html, re.S).group(1)
 reasons = {names.get(t) or json.loads(t): r for t, r in re.findall(r'^\s*\[(REPEATED|NONE_OF_THESE|"[^"]+"), "([^"]+)"\],?\s*$', block, re.M)}

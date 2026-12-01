@@ -6,7 +6,7 @@ on:
   pull_request:
     paths:
       - space/**
-      - docs/prototype/**
+      - demo/**
       - docs/assets/**
       - scripts/build-space.sh
       - scripts/check-space.py

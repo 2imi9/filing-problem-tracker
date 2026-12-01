@@ -1,6 +1,6 @@
 # Contract: pages and design system
 
-The approved look is the single-file demo in `docs/prototype/filing_tracker.html`. The app matches it, and adds the pages the demo does not have.
+The approved look is the demo in `demo/`. The app matches it, and adds the pages the demo does not have.
 
 ## Frame
 
