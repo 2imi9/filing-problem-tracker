@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/cover.png" alt="Filing Problem Tracker, beside an Indiana courthouse drawn in ASCII characters." width="960">
+  <img src="docs/assets/cover.png" alt="Court Filing Analytics, beside an Indiana courthouse drawn in ASCII characters." width="960">
 </p>
 
-# Filing Problem Tracker
+# Court Filing Analytics
 
 A small web tool for Indiana trial courts. Clerks tag why a filing from someone without a lawyer was rejected, and court leaders see which problems are most common and whether a fix helped.
 

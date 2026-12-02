@@ -46,7 +46,7 @@ jobs:
       - name: Ask about a few notes
         run: |
           python3 scripts/check-space.py http://localhost:7860
-          curl -sf http://localhost:7860/ | grep -q "Filing Problem Tracker"
+          curl -sf http://localhost:7860/ | grep -q "Court Filing Analytics"
 
       - name: Container log
         if: always()

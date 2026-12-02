@@ -4,7 +4,7 @@ The approved look is the demo in `demo/`. The app matches it, and adds the pages
 
 ## Frame
 
-- **Header**: a soft navy band (`#172554`) with the courthouse picture `docs/assets/courthouse-ascii-hero.jpg` under a navy wash. The project's own courthouse mark (`docs/assets/mark.svg`) sits to the left of a large "Filing Problem Tracker" title, with one small intro line below. In demo mode a small yellow monospace line reads "PROTOTYPE. ALL DATA IS MADE UP.", with no box around it. From 1280px up the header block shifts 48px left. No official Indiana court seal or logo is used anywhere.
+- **Header**: a soft navy band (`#172554`) with the courthouse picture `docs/assets/courthouse-ascii-hero.jpg` under a navy wash. The project's own courthouse mark (`docs/assets/mark.svg`) sits to the left of a large "Court Filing Analytics" title, with one small intro line below. In demo mode a small yellow monospace line reads "PROTOTYPE. ALL DATA IS MADE UP.", with no box around it. From 1280px up the header block shifts 48px left. No official Indiana court seal or logo is used anywhere.
 - **Tabs**: one tab bar, pinned to the top while the page scrolls. Each tab is a circled number and a label; the active tab's circle is filled navy. Tabs are numbered by position among the pages the role can open:
 
   | Role | Tabs |

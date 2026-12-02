@@ -1,4 +1,4 @@
--- Filing Problem Tracker, migration 2 of 3: tables, check constraints and indexes.
+-- Court Filing Analytics, migration 2 of 3: tables, check constraints and indexes.
 --
 -- The check constraints mirror the Zod schemas in src/lib/schemas.ts, so a value the app would refuse is
 -- also refused when it reaches the database some other way. One thing cannot be mirrored here: the

@@ -38,7 +38,7 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Filing Problem Tracker", template: "%s | Filing Problem Tracker" },
+  title: { default: "Court Filing Analytics", template: "%s | Court Filing Analytics" },
   description:
     "A tool for Indiana trial courts: clerks tag what was wrong with a rejected filing from an unrepresented party, and court leaders see which problems are most common.",
   // An internal tool: keep it out of search results.

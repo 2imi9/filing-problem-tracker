@@ -1,4 +1,4 @@
--- Filing Problem Tracker, migration 3 of 3: who can do what.
+-- Court Filing Analytics, migration 3 of 3: who can do what.
 --
 -- This is the access table in ARCHITECTURE.md, enforced by the database:
 --

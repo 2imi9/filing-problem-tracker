@@ -1,4 +1,4 @@
--- Filing Problem Tracker, migration 1 of 3: reference values.
+-- Court Filing Analytics, migration 1 of 3: reference values.
 --
 -- The lists the check constraints test against. They mirror src/lib/domain.ts, src/lib/time.ts and the
 -- limits in src/server/config.ts. tests/rls/drift.test.ts compares every one of them with the TypeScript

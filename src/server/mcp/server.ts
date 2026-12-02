@@ -17,7 +17,7 @@ import type { ToolContext } from "../tools";
 const MAX_BODY_BYTES = 256 * 1024;
 
 const INSTRUCTIONS = [
-  "Read-only statistics from the Filing Problem Tracker for Indiana trial courts.",
+  "Read-only statistics from Court Filing Analytics for Indiana trial courts.",
   "When a filing from a person without a lawyer is rejected or sent back, a clerk tags what was wrong with it. These tools return counts of those tags by county, case type, form and month, and compare a problem before and after a change a court made.",
   "Call list_reference_values first to get the exact names the other tools accept.",
   "The tools return counts only. There are no names, case numbers, notes or individual filings to look up.",
