@@ -14,6 +14,7 @@
   function showOnMap(name) {
     mapNote = "";
     $("fCounty").value = name;
+    showDtab("overview");  // the map is on the Overview tab
     renderDashboard();
     var onMap = null;
     $("inMap").querySelectorAll("path[data-county]").forEach(function (p) { if (p.getAttribute("data-county") === name) onMap = p; });
@@ -59,7 +60,7 @@
         path.style.fill = "color-mix(in srgb, var(--accent) " + STEPS[st] + "%, var(--surface))";
         path.setAttribute("tabindex", "0"); path.setAttribute("role", "button"); path.setAttribute("data-county", name);
         path.setAttribute("aria-pressed", name === sel ? "true" : "false");
-        path.setAttribute("aria-label", name + " County, " + v + " flagged filings" + (curHasSubs ? ", " + share(sent[name]) + " of filings sent were flagged" : ""));
+        path.setAttribute("aria-label", name + " County, " + v + " filings sent back" + (curHasSubs ? ", " + share(sent[name]) + " of filings were sent back" : ""));
         path.addEventListener("click", function () { pickCounty(name); });
         path.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickCounty(name, true); } });
         path.addEventListener("mouseenter", function () { hoverP = path; paintHover(); });
@@ -70,7 +71,7 @@
       } else {
         path.addEventListener("click", function () { mapNote = name; renderCountyPanel(all, counts, sent); });
       }
-      path.appendChild(svgEl("title", {}, name + " County" + (pilot ? ": " + v + " flagged filings" + (curHasSubs ? ", " + share(sent[name]) + " of filings sent were flagged" : "") : ": " + noData)));
+      path.appendChild(svgEl("title", {}, name + " County" + (pilot ? ": " + v + " filings sent back" + (curHasSubs ? ", " + share(sent[name]) + " of filings were sent back" : "") : ": " + noData)));
       if (name === sel) top = path; else svg.appendChild(path);
     });
     if (top) svg.appendChild(top);  // drawn after the other counties so its outline is not covered
@@ -89,7 +90,7 @@
       tg.addEventListener("click", function () { mapByRate = !mapByRate; renderMap(); $("mapBy").focus(); });
       lg.appendChild(tg);
     }
-    $("inMap").setAttribute("aria-label", "Map of Indiana's 92 counties, shaded by " + (byRate ? "share of filings sent that were flagged" : "flagged filings"));
+    $("inMap").setAttribute("aria-label", "Map of Indiana's 92 counties, shaded by " + (byRate ? "share of filings sent back" : "filings sent back"));
     var unmatched = dataMode === "sample" ? 0 : curCounties.filter(function (c) { return !isCounty(c); }).length;
     $("mapHint").textContent = "County lines from the US Census Bureau (public domain). " + (dataMode === "sample"
       ? "The made-up sample covers 8 pilot counties; the other 84 have no data."
@@ -117,8 +118,8 @@
     n.appendChild(el("div", { "class": "big" }, rs.length.toLocaleString()));
     var sc = { n: 0, f: 0 };
     if (curHasSubs) { if (sel) sc = sent[sel] || sc; else Object.keys(sent).forEach(function (c) { sc.n += sent[c].n; sc.f += sent[c].f; }); }
-    n.appendChild(el("div", { "class": "hint" }, "flagged filings" + (sel && all.length ? ", " + pct(rs.length, all.length) + " of the " + (sample ? "pilot " : "") + "total" : " in the selected months")
-      + (curHasSubs ? "; " + share(sc) + " of " + sc.n.toLocaleString() + " filings sent were flagged" : "")));
+    n.appendChild(el("div", { "class": "hint" }, "filings sent back" + (sel && all.length ? ", " + pct(rs.length, all.length) + " of the " + (sample ? "pilot " : "") + "total" : " in the selected months")
+      + (curHasSubs ? "; " + share(sc) + " of " + sc.n.toLocaleString() + " filings were sent back" : "")));
     box.appendChild(n);
     var tp = el("div"); tp.appendChild(el("div", { "class": "label-sm" }, "Top problems"));
     var bx = el("div", { "class": "bars" }); bars(bx, topEntries(countTags(rs)).slice(0, 3), rs.length); tp.appendChild(bx); box.appendChild(tp);
@@ -132,7 +133,7 @@
     rs.forEach(function (r) { var m = r.date.slice(0, 7); byM[m] = (byM[m] || 0) + 1; });
     var mx = ms.reduce(function (a, m) { return Math.max(a, byM[m] || 0); }, 0) || 1, w = 300, h = 70, bw = w / ms.length;
     var tr = el("div"); tr.appendChild(el("div", { "class": "label-sm" }, "By month"));
-    var sv = svgEl("svg", { viewBox: "0 0 " + w + " " + (h + 16), "class": "trend", role: "img", "aria-label": "Flagged filings by month: " + ms.map(function (m) { return monthLabel(m) + " " + (byM[m] || 0); }).join(", ") });
+    var sv = svgEl("svg", { viewBox: "0 0 " + w + " " + (h + 16), "class": "trend", role: "img", "aria-label": "Filings sent back by month: " + ms.map(function (m) { return monthLabel(m) + " " + (byM[m] || 0); }).join(", ") });
     var years = ms.length && ms[0].slice(0, 4) !== ms[ms.length - 1].slice(0, 4), labelEvery = Math.ceil(ms.length / (years ? 6 : 12));
     ms.forEach(function (m, i) {
       var v = byM[m] || 0, bh = v / mx * h;

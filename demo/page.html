@@ -147,58 +147,108 @@
           </details>
         </div>
       </div>
-      <div class="panel plain" id="mapPanel">
-        <h2 id="mapTitle" tabindex="-1">By county <small>click a county to filter</small></h2>
-        <div class="map-grid">
-          <figure class="map">
-            <svg id="inMap" viewBox="-6 -6 312 485" role="group" aria-label="Map of Indiana's 92 counties, shaded by flagged filings"></svg>
-            <figcaption class="legend" id="mapLegend"></figcaption>
-          </figure>
-          <div class="county-panel" id="countyPanel" aria-live="polite"></div>
+      <nav class="subtabs" role="tablist" aria-label="Kinds of data">
+        <button type="button" role="tab" id="st-overview" aria-controls="tab-overview" aria-selected="true">Overview</button>
+        <button type="button" role="tab" id="st-problems" aria-controls="tab-problems" aria-selected="false" tabindex="-1">Problems</button>
+        <button type="button" role="tab" id="st-counties" aria-controls="tab-counties" aria-selected="false" tabindex="-1">Counties</button>
+        <button type="button" role="tab" id="st-forms" aria-controls="tab-forms" aria-selected="false" tabindex="-1">Forms</button>
+        <button type="button" role="tab" id="st-time" aria-controls="tab-time" aria-selected="false" tabindex="-1">Over time</button>
+      </nav>
+
+      <div class="tabpane" id="tab-overview" role="tabpanel" aria-labelledby="st-overview">
+        <div class="panel plain" id="mapPanel">
+          <h2 id="mapTitle" tabindex="-1">By county <small>click a county to filter</small></h2>
+          <p class="helps">Helps you see which courts send back the most filings, and what goes wrong in each one.</p>
+          <div class="map-grid">
+            <figure class="map">
+              <svg id="inMap" viewBox="-6 -6 312 485" role="group" aria-label="Map of Indiana's 92 counties, shaded by filings sent back"></svg>
+              <figcaption class="legend" id="mapLegend"></figcaption>
+            </figure>
+            <div class="county-panel" id="countyPanel" aria-live="polite"></div>
+          </div>
+          <p class="hint" id="mapHint">County lines from the US Census Bureau (public domain). The made-up sample covers 8 pilot counties; the other 84 have no data.</p>
         </div>
-        <p class="hint" id="mapHint">County lines from the US Census Bureau (public domain). The made-up sample covers 8 pilot counties; the other 84 have no data.</p>
-      </div>
-      <div class="kpis" id="kpis"></div>
-      <div class="panel plain">
-        <h2>Where to act first <small>from the filings shown</small></h2>
-        <ol class="insights" id="insights"></ol>
-        <p class="hint">Fixed rules, no AI. Check with clerks before changing anything.</p>
-      </div>
-      <div class="grid-2">
+        <div class="kpis" id="kpis"></div>
         <div class="panel plain">
-          <h2>Most common problems <small id="barsNote"></small></h2>
-          <div class="bars" id="bars"></div>
+          <h2>Where to act first <small>from the filings shown</small></h2>
+          <p class="helps">Helps you pick the one or two changes most likely to cut the number of filings sent back.</p>
+          <ol class="insights" id="insights"></ol>
+          <p class="hint">Fixed rules, no AI. Check with clerks before changing anything.</p>
         </div>
         <div class="panel plain">
-          <h2>What happened to flagged filings</h2>
-          <div class="bars" id="outBars"></div>
-          <p class="hint">"Fixed at counter" means the clerk helped the filer fix it the same day.</p>
+          <h2>Trends <small>the last few months against the months before</small></h2>
+          <p class="helps">Helps you spot a problem that is growing before it becomes common, and plan for the months ahead.</p>
+          <ol class="insights" id="trends"></ol>
+          <p class="hint">Simple averages counted by code, no AI. A forecast only assumes the recent pace keeps going.</p>
         </div>
       </div>
-      <div class="panel plain">
-        <h2>Problems by county <small>flagged filings with each problem; click a county to see it on the map</small></h2>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by county"><table id="heat"></table></div>
-      </div>
-      <div class="panel plain">
-        <h2>Problems by form</h2>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by form"><table id="forms"></table></div>
-      </div>
-      <div class="panel plain">
-        <h2>When flagged filings were sent <small id="timeNote"></small></h2>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Flagged filings by day and time sent"><table id="times"></table></div>
-        <p class="hint" id="timeHint"></p>
-      </div>
-      <div class="panel" id="evPanel">
-        <h2>Before and after a change</h2>
-        <div class="filters">
-          <label class="f">Change to check<select id="evSel"></select></label>
-          <label class="f">Problem to follow<select id="evTag"></select></label>
+
+      <div class="tabpane" id="tab-problems" role="tabpanel" aria-labelledby="st-problems" hidden>
+        <div class="grid-2">
+          <div class="panel plain">
+            <h2>Most common problems <small id="barsNote"></small></h2>
+            <p class="helps">Helps you see which mistakes happen most, across every form.</p>
+            <div class="seg" id="barsBy" role="group" aria-label="Show problems as"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share</button></div>
+            <div class="bars" id="bars"></div>
+          </div>
+          <div class="panel plain">
+            <h2>What happened to filings sent back</h2>
+            <p class="helps">Helps you see how many filers had to start over, and how many fixed it quickly.</p>
+            <div class="bars" id="outBars"></div>
+            <p class="hint">"Fixed at counter" means the clerk helped the filer fix it the same day.</p>
+          </div>
         </div>
-        <p class="hint" id="evDesc"></p>
-        <div class="compare" id="evCompare"></div>
-        <div class="table-wrap"><svg id="evChart" viewBox="0 0 760 240" width="100%" role="img" aria-label="Monthly count before and after the change" style="min-width:520px; display:block"></svg></div>
-        <div class="legend"><span><i></i>Filings flagged with this problem, per month</span><span><i class="dash"></i>Date of the change</span></div>
-        <p class="hint">These are counts. A real version would divide by all filings of that form, so busy months do not look worse than they are.</p>
+      </div>
+
+      <div class="tabpane" id="tab-counties" role="tabpanel" aria-labelledby="st-counties" hidden>
+        <div class="panel plain">
+          <h2>Problems by county <small id="heatNote">filings sent back with each problem</small></h2>
+          <p class="helps">Helps you compare courts side by side and find the one that differs. Click a county to see it on the map.</p>
+          <div class="seg" id="heatBy" role="group" aria-label="Show counties as"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share of the county</button></div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by county"><table id="heat"></table></div>
+        </div>
+      </div>
+
+      <div class="tabpane" id="tab-forms" role="tabpanel" aria-labelledby="st-forms" hidden>
+        <div class="panel plain">
+          <h2>Problems by form</h2>
+          <p class="helps">Helps you find the form to fix first: the one sent back most, and for what.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by form"><table id="forms"></table></div>
+        </div>
+      </div>
+
+      <div class="tabpane" id="tab-time" role="tabpanel" aria-labelledby="st-time" hidden>
+        <div class="panel plain">
+          <h2>When filings sent back were sent <small id="timeNote"></small></h2>
+          <p class="helps">Helps you plan help-line hours and counter staff for the times filers struggle most.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Filings sent back by day and time sent"><table id="times"></table></div>
+          <p class="hint" id="timeHint"></p>
+        </div>
+        <div class="panel" id="evPanel">
+          <h2>Before and after a change</h2>
+          <p class="helps">Helps you check whether a change, like a new form or a guide, cut the problem it was meant to fix.</p>
+          <div class="filters">
+            <label class="f">Change to check<select id="evSel"></select></label>
+            <label class="f">Problem to follow<select id="evTag"></select></label>
+          </div>
+          <details class="mark-change" id="markBox">
+            <summary class="linkish">Mark your own change</summary>
+            <form class="mark-form" id="markForm" novalidate>
+              <label class="f">What changed<input type="text" id="mkName" maxlength="60" autocomplete="off" placeholder="For example, new fee waiver handout"></label>
+              <label class="f">Date<input type="date" id="mkDate"></label>
+              <label class="f">County<select id="mkCounty"></select></label>
+              <label class="f">Case type<select id="mkCase"></select></label>
+              <label class="f">Problem to follow<select id="mkTag"></select></label>
+              <div class="mark-acts"><button type="submit" class="btn secondary">Add change</button><p class="hint" id="mkMsg" aria-live="polite">Kept in this browser only. No names or case numbers.</p></div>
+            </form>
+          </details>
+          <p class="hint" id="evDesc"></p>
+          <button type="button" class="linkish" id="evRemove" hidden>Remove this change</button>
+          <div class="compare" id="evCompare"></div>
+          <div class="table-wrap" id="evChartWrap"><svg id="evChart" viewBox="0 0 760 240" width="100%" role="img" aria-label="Monthly count before and after the change" style="min-width:520px; display:block"></svg></div>
+          <div class="legend" id="evLegend"><span><i></i>Filings sent back for this problem, per month</span><span><i class="dash"></i>Date of the change</span></div>
+          <p class="hint">These are counts. A real version would divide by all filings of that form, so busy months do not look worse than they are.</p>
+        </div>
       </div>
     </section>
 
