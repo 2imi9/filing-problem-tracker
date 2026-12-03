@@ -151,7 +151,6 @@ export const isCaseType = (value: unknown): value is CaseType => includes(CASE_T
 export const isForm = (value: unknown): value is Form => includes(FORMS, value);
 export const isTag = (value: unknown): value is Tag => includes(TAGS, value);
 export const isFlagTag = (value: unknown): value is FlagTag => value === NEEDS_REVIEW || isTag(value);
-export const isOutcome = (value: unknown): value is Outcome => includes(OUTCOMES, value);
 
 /** The forms that belong to a case type. */
 export function formsFor(caseType: CaseType): readonly Form[] {
