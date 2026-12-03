@@ -29,7 +29,7 @@
     var td = el("td"); var box = el("div", { "class": "tags" });
     p.tags.forEach(function (t) { box.appendChild(el("span", { "class": "tag" + (t === NEEDS_REVIEW ? " none" : "") }, t)); });
     td.appendChild(box);
-    if (p.asking) td.appendChild(el("div", { "class": "by" }, p.thinking != null && MODEL_WRITES ? MODEL_NAME + " is thinking... " + p.thinking + " ▍" : MODEL_NAME + " is choosing a problem..."));
+    if (p.asking) td.appendChild(el("div", { "class": "by" }, MODEL_NAME + " is choosing a problem..."));
     else if (p.sortedBy === "clerk") td.appendChild(el("div", { "class": "by" }, "Tagged by hand"));
     else if (p.sortedBy === "model") td.appendChild(elMasked("div", { "class": "by" }, MODEL_NAME + ", " + confWord(p.confidence) + ": because " + p.why + "."));
     else if (p.sortedBy === "unsure") td.appendChild(el("div", { "class": "by" }, MODEL_NAME + " was not sure"));
@@ -38,7 +38,6 @@
       var whys = p.why.filter(function (w) { return w !== "the note says “" + p.reason + "”"; });
       td.appendChild(elMasked("div", { "class": "by" }, "Keyword rules" + (whys.length ? ": because " + whys.join("; ") + "." : "")));
     }
-    if (p.thought && p.thinking == null) td.appendChild(reasoningBox(p.thought));
     // A clerk fixes a row by hand: "Pick a problem" on a row that needs review, "Change" on the others.
     // Nothing is saved until Save, so looking through the list with the keyboard changes nothing.
     if (!p.asking) {
@@ -88,8 +87,7 @@
   function renderRow(p) {
     var old = $("previewBody").querySelector("tr[data-row='" + p.row + "']");
     if (old) {
-      var spot = focusSpot(), open = !!old.querySelector("details.reasoning[open]"), nu = buildRow(p);
-      if (open && nu.querySelector("details.reasoning")) nu.querySelector("details.reasoning").open = true;
+      var spot = focusSpot(), nu = buildRow(p);
       old.parentNode.replaceChild(nu, old); restoreFocus(spot);
     }
     renderPreviewSummary();
@@ -132,7 +130,7 @@
       if (!editing.tags.length) { msg.textContent = "Pick at least one problem, or Cancel."; return; }
       // In the order of the list, like rows the rules sort.
       p.tags = TAGS.filter(function (t) { return editing.tags.indexOf(t) >= 0; });
-      p.sortedBy = "clerk"; p.why = null; p.thought = null; p.confidence = null;
+      p.sortedBy = "clerk"; p.why = null; p.confidence = null;
       handFix[fixKey(p)] = p.tags.slice(); lastFixed[fixKey(p)] = true;
       closeFix(p);
       if (!sorting) previewReady();

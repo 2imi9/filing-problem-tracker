@@ -1,25 +1,24 @@
   // ---------- Sorting model (Kev) ----------
   // Used only where the page is served next to the model at the same address: Kev-0.8B on this computer
   // (scripts/serve-local.py) or on the Hugging Face Space (space/server.py). A copy opened as a file never
-  // looks for it. Kev only picks. The "thinking" code (MODEL_WRITES, /v1/explain) is kept for a model that
-  // can also write its reasoning; no server in this repo offers that.
+  // looks for it. Kev only picks from a fixed list; it writes no text of its own.
   var ON_THIS_COMPUTER = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   var MODEL_HOST = ON_THIS_COMPUTER || /\.hf\.space$/.test(location.hostname);
-  var MODEL_PLACE = ON_THIS_COMPUTER ? "on this computer" : "in this Space", MODEL_WRITES = !ON_THIS_COMPUTER;
+  var MODEL_PLACE = ON_THIS_COMPUTER ? "on this computer" : "in this Space";
   // The Hugging Face copy shows the original proposal, including a preview of the dashboard summary.
   var PROPOSAL = /\.hf\.space$/.test(location.hostname);
   var MODEL_SHORT, MODEL_NAME, MODEL_FULL, MODEL_ID, MIN_CONFIDENCE, HIGH_CONFIDENCE, MEDIUM_CONFIDENCE;
   // The server says which model it runs in GET /v1/version, e.g. { "model": "jaredpalmer/kev-0.8b@v1.0" }.
   function nameModel(id) {
-    var kev = /kev/i.test(id), size = /kev-([\d.]+b)/i.exec(id);
-    MODEL_SHORT = kev ? "Kev" : "OpenJev"; MODEL_NAME = MODEL_SHORT + " (AI)"; MODEL_WRITES = !ON_THIS_COMPUTER && !kev;
-    MODEL_FULL = kev ? "Kev" + (size ? "-" + size[1].toUpperCase() : "") : "OpenJev Flash 9B";
-    MODEL_ID = kev ? "kev-latest" : "openjev-flash-9b";
-    // Kev-0.8B spreads its chances more thinly than OpenJev, so its cut-offs are lower. They come from
-    // scripts/check-space.py on 54 made-up notes: at 0.15 Kev suggested 37 right and 2 wrong, and every pick at 0.5 or more was right.
-    MIN_CONFIDENCE = kev ? 0.15 : 0.6; HIGH_CONFIDENCE = kev ? 0.5 : 0.8; MEDIUM_CONFIDENCE = kev ? 0.3 : 0.6;
+    var size = /kev-([\d.]+b)/i.exec(id);
+    MODEL_SHORT = "Kev"; MODEL_NAME = MODEL_SHORT + " (AI)";
+    MODEL_FULL = "Kev" + (size ? "-" + size[1].toUpperCase() : "");
+    MODEL_ID = "kev-latest";
+    // The cut-offs come from scripts/check-space.py on 54 made-up notes: at 0.15 Kev suggested 37 right and
+    // 2 wrong, and every pick at 0.5 or more was right.
+    MIN_CONFIDENCE = 0.15; HIGH_CONFIDENCE = 0.5; MEDIUM_CONFIDENCE = 0.3;
     if (MODEL_HOST) $("aiNote").textContent = "AI use: the " + MODEL_FULL + " model suggests a problem while a clerk types a note on the Tag tab, and sorts the rows the keyword rules cannot on Import. "
-      + (MODEL_WRITES ? "It first thinks the note through in its own words, which can be wrong, then picks the problem from a fixed list." : "It picks the problem and the reason from a fixed list and writes nothing of its own.")
+      + "It picks the problem and the reason from a fixed list and writes nothing of its own."
       + " The clerk makes every final call, names and case numbers are taken out before a note is sent, the dashboard uses no AI, and every number is counted by code."
       + (PROPOSAL ? " The dashboard's chat panel, with its summary and answers, is a preview of a proposed AI feature: on this copy, code writes them from the counts." : "");
   }
@@ -45,41 +44,6 @@
     ["Pages missing or unreadable", "the note says pages are missing, blank or unreadable"],
     [NONE_OF_THESE, "the note does not say what was wrong with the filing"]
   ];
-  // On the Space, OpenJev thinks the note through in its own words before it picks a problem. onText gets the
-  // cleaned text so far; the promise gives the final text, or "" where the model does not write (Kev).
-  function tidy(t) {
-    t = scrub(t.replace(/\s+/g, " ").trim()).text;
-    return t.length > 360 ? t.slice(0, 360).replace(/\s+\S*$/, "") + "..." : t;
-  }
-  function thinkModel(caseType, form, note, stale, onText) {
-    if (!MODEL_WRITES || !window.fetch || !window.ReadableStream || !window.TextDecoder) return Promise.resolve("");
-    var text = "";
-    return fetchWithin(120000, "/v1/explain", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ case_type: caseType || "not given", form: form || "not given", clerk_note: scrub(note).text, problems: TAGS })
-    }).then(function (r) {
-      if (!r.ok || !r.body) return "";
-      var reader = r.body.getReader(), dec = new TextDecoder();
-      return (function pump() {
-        return reader.read().then(function (x) {
-          if (stale()) { reader.cancel(); return ""; }
-          if (x.done) return tidy(text);
-          text += dec.decode(x.value, { stream: true });
-          if (text.length > 480) { reader.cancel(); return tidy(text); }
-          onText(tidy(text));
-          return pump();
-        });
-      })();
-    }).catch(function () { return text ? tidy(text) : ""; });
-  }
-  // "Show reasoning": the model's own words, folded away once the suggestion is up.
-  function reasoningBox(text) {
-    var d = el("details", { "class": "reasoning" });
-    d.appendChild(el("summary", { "data-act": "why" }, "Show reasoning"));
-    d.appendChild(el("p", null, text));
-    d.appendChild(el("p", { "class": "by" }, MODEL_NAME + ", in its own words. It can be wrong."));
-    return d;
-  }
   function confWord(c) { return c >= HIGH_CONFIDENCE ? "high confidence" : c >= MEDIUM_CONFIDENCE ? "medium confidence" : "low confidence"; }
   // Says on the Import tab whether the model is there, so its work is not invisible.
   var modelReady = null, modelCheckedAt = 0;
@@ -98,7 +62,7 @@
   modelAvailable();
   // One typed decision per note: { tag, why, confidence }. tag is null when the model is unsure or picks
   // "None of these". The note is cleaned of names and case numbers before it is sent.
-  function askModel(caseType, form, note, thought) {
+  function askModel(caseType, form, note) {
     // One option per problem, described by its reason ("The note says ..."). On 54 made-up notes this asked
     // Kev-0.8B better than problem-and-reason pairs whose chances were added up (scripts/check-space.py).
     var criteria = {};
@@ -107,8 +71,7 @@
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: MODEL_ID,
-        state: thought ? { case_type: caseType || "not given", form: form || "not given", clerk_note: scrub(note).text.slice(0, 1000), your_reasoning: thought }
-          : { case_type: caseType || "not given", form: form || "not given", clerk_note: scrub(note).text.slice(0, 1000) },
+        state: { case_type: caseType || "not given", form: form || "not given", clerk_note: scrub(note).text.slice(0, 1000) },
         questions: { problem: { type: "choice", instructions: "A court clerk turned this filing away and typed the note. Which problem does the note describe, and why?", criteria: criteria } }
       })
     }).then(function (r) {

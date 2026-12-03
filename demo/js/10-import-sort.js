@@ -80,7 +80,7 @@
       if (!ok) { sorting = false; previewReady(fixNote); return; }
       $("csvStatus").textContent = fixNote + "Sorting " + left.length + (left.length === 1 ? " leftover row" : " leftover rows") + " with " + MODEL_NAME + "...";
       var i = 0;
-      // Each row was redrawn as it changed, so only the summary is redrawn here (an open reasoning stays open).
+      // Each row was redrawn as it changed, so only the summary is redrawn here.
       function done(note) { if (run !== sortRun) return; sorting = false; renderPreviewSummary(); previewReady(fixNote + note); }
       (function next() {
         if (run !== sortRun) return;
@@ -96,15 +96,11 @@
         var p = left[i++];
         // Skip a row a clerk already tagged by hand, or is picking problems for right now.
         if (p.sortedBy === "clerk" || p.tags[0] !== NEEDS_REVIEW || (editing && editing.p === p) || rowHasFocus(p)) { next(); return; }
-        p.asking = true; p.thinking = MODEL_WRITES ? "" : null; renderRow(p);
+        p.asking = true; renderRow(p);
         // Only the cleaned reason and a case type or form from our own lists go to the model, never other free text.
         var ct = caseNames.indexOf(p.caseType) >= 0 ? p.caseType : "", fm = caseNames.some(function (c) { return CASES[c].indexOf(p.form) >= 0; }) ? p.form : "";
         p.sentToModel = true;
-        thinkModel(ct, fm, p.reason, function () { return run !== sortRun; }, function (t) { p.thinking = t; renderRow(p); }).then(function (thought) {
-          if (run !== sortRun) return null;
-          p.thinking = null; p.thought = thought; renderRow(p);
-          return askModel(ct, fm, p.reason, thought);
-        }).then(function (ans) {
+        askModel(ct, fm, p.reason).then(function (ans) {
           if (run !== sortRun) return;
           p.asking = false;
           if (p.sortedBy !== "clerk") {
@@ -113,7 +109,7 @@
           }
           renderRow(p);
           next();
-        }, function () { if (run !== sortRun) return; p.asking = false; p.thinking = null; renderRow(p); showModel(false); done(MODEL_NAME + " stopped answering. "); });
+        }, function () { if (run !== sortRun) return; p.asking = false; renderRow(p); showModel(false); done(MODEL_NAME + " stopped answering. "); });
       })();
     });
   }
