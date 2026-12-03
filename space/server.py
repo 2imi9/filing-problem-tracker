@@ -3,8 +3,7 @@
 
 It serves the static page, starts Kev (https://github.com/jaredpalmer/kev, Apache-2.0) on 127.0.0.1:8009,
 and passes POST /v1/systemone to it after checking the request is a small choice question. GET /v1/version
-names the model once Kev is up. Kev only picks from a list, so there is no /v1/explain here and the page
-skips its thinking step. Standard library only.
+names the model once Kev is up. Kev only picks from a list and writes no text. Standard library only.
 """
 import json, os, subprocess, sys, threading, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

@@ -34,7 +34,7 @@
     $("logStatus").textContent = "";
   }
   function clearLog() {
-    selTags = []; startedAt = null; sugg = null; accepted = {}; lastNote = ""; thinking = null; liveRun++; clearTimeout(liveTimer); renderSuggest();
+    selTags = []; startedAt = null; sugg = null; accepted = {}; lastNote = ""; deciding = false; liveRun++; clearTimeout(liveTimer); renderSuggest();
     $("logTags").querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
     $("logNote").value = "";
     $("logSave").disabled = true;
@@ -64,7 +64,7 @@
     $("logErr").hidden = true;
     var secs = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : null;
     var note = scrub($("logNote").value.trim());
-    var ai = selTags.filter(function (t) { return accepted[t]; }).map(function (t) { return { tag: t, by: accepted[t].by, why: accepted[t].why, words: accepted[t].words }; });
+    var ai = selTags.filter(function (t) { return accepted[t]; }).map(function (t) { return { tag: t, by: accepted[t].by, why: accepted[t].why }; });
     var rec = { date: iso(new Date(2026, 9, 30)), county: $("logCounty").value, caseType: $("logCase").value, form: $("logForm1").value, tags: selTags.slice(), outcome: selOutcome, note: note.text, ai: ai, source: "clerk" };
     // Clerk entries belong to the sample desk, whichever data the dashboard shows. Only sent-back filings are
     // logged here, so they stay out of shares of filings sent.

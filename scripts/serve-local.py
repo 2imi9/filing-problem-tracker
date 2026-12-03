@@ -43,7 +43,7 @@ class Handler(SimpleHTTPRequestHandler):
                     card = found["models"][0]
                     found = {"model": card.get("run") or card.get("name"), "backend": card.get("backend"), "server": "kev"}
                 else:
-                    found.setdefault("model", found.get("model_dir") or "openjev")  # OpenJev's helper names its folder only
+                    found.setdefault("model", found.get("model_dir") or "kev")
                 return self.reply(200, json.dumps(found).encode())
             except urllib.error.HTTPError as error:
                 if error.code != 404: break

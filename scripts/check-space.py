@@ -22,7 +22,7 @@ reasons = {names.get(t) or json.loads(t): r for t, r in re.findall(r'^\s*\[(REPE
 criteria = {t: r[0].upper() + r[1:] + "." for t, r in reasons.items()}
 assert len(criteria) == block.count("\n") + 1, "could not read every reason from the page"
 instructions = re.search(r'instructions: "(.*?)", criteria', html).group(1)
-cut = float(re.search(r"MIN_CONFIDENCE = kev \? ([\d.]+)", html).group(1))
+cut = float(re.search(r"MIN_CONFIDENCE = ([\d.]+);", html).group(1))
 print(f"{len(NOTES)} notes, {len(criteria)} problems, cut-off {cut}")
 
 with urllib.request.urlopen(URL + "/v1/version", timeout=10) as r:
