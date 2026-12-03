@@ -7,7 +7,7 @@ describe("navigation by role", () => {
   const hrefs = (role: "clerk" | "leader" | "admin") => navFor(role).map((item) => item.href);
 
   it("shows a clerk the tagging pages first, and no admin page", () => {
-    expect(hrefs("clerk")).toEqual(["/log", "/import", "/dashboard", "/workspace", "/how-it-works"]);
+    expect(hrefs("clerk")).toEqual(["/log", "/import", "/intake", "/dashboard", "/workspace", "/how-it-works"]);
   });
 
   it("shows a court leader only the pages a leader can use", () => {
