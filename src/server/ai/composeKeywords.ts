@@ -58,6 +58,7 @@ const CASE_TYPE_PATTERNS: Record<CaseType, RegExp> = {
   Family: /\bfamily\b|\bdivorces?\b|\bdissolutions?\b|\bchild support\b|\bcustody\b/,
   Eviction: /\bevictions?\b|\btenants?\b|\blandlords?\b/,
   "Name change": /\bname[\s-]changes?\b|\bchanges? of name\b/,
+  "Debt collection": /\bdebt[\s-]collections?\b|\bcreditors?\b|\bdefendants?\b.*\bdebt\b/,
 };
 
 // Shorter ways people refer to a form. The full name always matches too.
@@ -71,6 +72,7 @@ const FORM_ALIASES: Record<Form, RegExp> = {
   "Petition to modify child support": /\bmodify child support\b/,
   "Tenant answer or request for hearing": /\btenant answers?\b|\brequests? for (?:a )?hearing\b/,
   "Petition for change of name": /\bpetitions? for (?:a )?change of name\b/,
+  "Answer to debt collection complaint": /\banswers?\b.*\bdebt collection\b|\bdebt collection\b.*\banswers?\b/,
 };
 
 // How a person asking a question names each problem. These differ from the import rules in csv.ts, which

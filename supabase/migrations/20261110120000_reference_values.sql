@@ -33,7 +33,9 @@ as $$
       'Petition to modify child support'
     ),
     'Eviction', jsonb_build_array('Tenant answer or request for hearing'),
-    'Name change', jsonb_build_array('Petition for change of name')
+    'Name change', jsonb_build_array('Petition for change of name'),
+    -- Placeholder form name: pending confirmation of the real Indiana debt-collection form before pilot.
+    'Debt collection', jsonb_build_array('Answer to debt collection complaint')
   )
 $$;
 
@@ -64,7 +66,7 @@ as $$ select array['Rejected', 'Returned to fix', 'Fixed at counter']::text[] $$
 
 create function public.app_sources() returns text[]
 language sql immutable parallel safe set search_path = ''
-as $$ select array['sample', 'clerk', 'import']::text[] $$;
+as $$ select array['sample', 'clerk', 'import', 'ocr_intake']::text[] $$;
 
 -- Earliest filing date the tracker accepts.
 create function public.app_min_date() returns date

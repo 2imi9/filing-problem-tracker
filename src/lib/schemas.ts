@@ -248,6 +248,30 @@ export const ImportPreviewInput = z.strictObject({
 });
 export type ImportPreviewInput = z.output<typeof ImportPreviewInput>;
 
+// ---------- OCR intake ----------
+// What the (not-yet-built) OCR step is allowed to hand back for one row, before it is checked against the
+// reference lists. Same five fields as the CSV import's allowlist (src/lib/csv.ts's COLUMNS), as raw,
+// unvalidated strings, plus how sure OCR is about each one. A z.strictObject so a later ticket can only
+// pass through the fields named here — nothing OCR extracts reaches storage without going through this
+// schema and then a human confirming it (see Data rule 3 in AGENTS.md).
+const Confidence = z.number().min(0).max(1);
+
+export const OcrDraftRow = z.strictObject({
+  date: z.string(),
+  county: z.string(),
+  caseType: z.string(),
+  form: z.string(),
+  reason: z.string().max(REASON_MAX, { error: `The reason can be at most ${REASON_MAX} characters.` }),
+  confidence: z.strictObject({
+    date: Confidence,
+    county: Confidence,
+    caseType: Confidence,
+    form: Confidence,
+    reason: Confidence,
+  }),
+});
+export type OcrDraftRow = z.output<typeof OcrDraftRow>;
+
 // ---------- Parsing with today's date ----------
 
 function refuseFutureDate(date: string, todayIso: string, path: PropertyKey[]): void {

@@ -51,7 +51,7 @@ async function accepts(sql: string, params: unknown[] = []): Promise<boolean> {
 
 // Every member of these unions, kept complete by the compiler: adding one to domain.ts without adding
 // it here is a type error.
-const SOURCES: Record<Source, true> = { sample: true, clerk: true, import: true };
+const SOURCES: Record<Source, true> = { sample: true, clerk: true, import: true, ocr_intake: true };
 const AUDIT_ACTIONS: Record<AuditAction, true> = {
   "flag.create": true,
   "flag.delete": true,
@@ -66,6 +66,8 @@ const AUDIT_ACTIONS: Record<AuditAction, true> = {
   "demo.login": true,
   "demo.logout": true,
   "demo.reset": true,
+  "flag.confirm_ocr": true,
+  "flag.export": true,
 };
 const AUDIT_ENTITIES: Record<AuditEntity, true> = { flag: true, import_batch: true, event: true, folder: true, session: true, demo_data: true };
 
