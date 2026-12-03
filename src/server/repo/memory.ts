@@ -8,10 +8,12 @@ import type { Folder } from "@/lib/panels";
 import { describePersonalData, findPersonalData } from "@/lib/pii";
 import { SAMPLE_EVENTS, makeSampleRecords } from "@/lib/sample";
 import { FolderInput, parseChangeEventInput, parseImportRow, parseNewFlagInput } from "@/lib/schemas";
+import type { NewFlagInput } from "@/lib/schemas";
 import { todayIso } from "@/lib/time";
+import { appendAuditEntry } from "../audit";
 import { LIMITS } from "../config";
 import { HttpError } from "../http";
-import type { Repository } from "./types";
+import type { OcrEditedFields, Repository } from "./types";
 
 // The demo repository. Data lives in this process and starts from the sample data. It enforces the same
 // access rules as the SQL policies, in code, so demo mode and the tests exercise authorization.
@@ -155,7 +157,35 @@ export function createMemoryRepository(session: SessionUser, options: MemoryRepo
     }
   }
 
-  return {
+  /** Shared body of createFlag and confirmOcrFlag: same validation, county rule and personal-data check,
+   *  differing only in the saved flag's source. */
+  async function insertFlag(input: NewFlagInput, source: StoredFlag["source"]): Promise<FlagRecord> {
+    const data = parseNewFlagInput(input, today());
+    assertCanWrite([data.county]);
+    assertNoPersonalData(data.note);
+    const flag: StoredFlag = {
+      id: randomUUID(),
+      date: data.date,
+      county: data.county,
+      caseType: data.caseType,
+      form: data.form,
+      tags: [...data.tags],
+      outcome: data.outcome,
+      source,
+      batchId: null,
+      createdBy: session.id,
+      createdAt: now().toISOString(),
+      note: data.note ?? null,
+      reason: null,
+      deletedAt: null,
+      deletedBy: null,
+    };
+    assertRoomFor(1);
+    store.flags.push(flag);
+    return toRecord(flag);
+  }
+
+  const repository: Repository = {
     async listFlags() {
       return store.flags.filter((f) => f.deletedAt === null && canRead(f)).map(toLean);
     },
@@ -179,29 +209,21 @@ export function createMemoryRepository(session: SessionUser, options: MemoryRepo
     },
 
     async createFlag(input) {
-      const data = parseNewFlagInput(input, today());
-      assertCanWrite([data.county]);
-      assertNoPersonalData(data.note);
-      const flag: StoredFlag = {
-        id: randomUUID(),
-        date: data.date,
-        county: data.county,
-        caseType: data.caseType,
-        form: data.form,
-        tags: [...data.tags],
-        outcome: data.outcome,
-        source: "clerk",
-        batchId: null,
-        createdBy: session.id,
-        createdAt: now().toISOString(),
-        note: data.note ?? null,
-        reason: null,
-        deletedAt: null,
-        deletedBy: null,
-      };
-      assertRoomFor(1);
-      store.flags.push(flag);
-      return toRecord(flag);
+      return insertFlag(input, "clerk");
+    },
+
+    async confirmOcrFlag(input, edited: OcrEditedFields) {
+      const flag = await insertFlag(input, "ocr_intake");
+      // Booleans only, never the OCR draft's raw text: which of its fields the clerk changed before
+      // confirming, for the audit trail per AGENTS.md's auditability rule.
+      await appendAuditEntry(repository, session, "flag.confirm_ocr", "flag", flag.id, {
+        dateEdited: edited.date,
+        countyEdited: edited.county,
+        caseTypeEdited: edited.caseType,
+        formEdited: edited.form,
+        reasonEdited: edited.reason,
+      });
+      return flag;
     },
 
     async createFlags(rows, batchName) {
@@ -350,4 +372,5 @@ export function createMemoryRepository(session: SessionUser, options: MemoryRepo
         .map((entry) => ({ ...entry, detail: { ...entry.detail } }));
     },
   };
+  return repository;
 }
