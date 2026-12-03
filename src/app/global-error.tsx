@@ -15,7 +15,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   return (
     <html lang="en">
       <body>
-        <title>Something went wrong | Filing Problem Tracker</title>
+        <title>Something went wrong | Court Filing Analytics</title>
         <main className={`${styles.status} ${styles.standalone}`}>
           <h1>Something went wrong</h1>
           <p className={styles.lead} role="alert">

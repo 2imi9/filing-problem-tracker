@@ -1,4 +1,4 @@
-# Feature Specification: Filing Problem Tracker
+# Feature Specification: Court Filing Analytics
 
 **Feature Branch**: `001-filing-problem-tracker`
 **Created**: 2026-11-10

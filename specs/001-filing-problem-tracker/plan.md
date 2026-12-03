@@ -1,4 +1,4 @@
-# Implementation Plan: Filing Problem Tracker
+# Implementation Plan: Court Filing Analytics
 
 **Branch**: `001-filing-problem-tracker` | **Date**: 2026-11-10 | **Spec**: [spec.md](spec.md)
 

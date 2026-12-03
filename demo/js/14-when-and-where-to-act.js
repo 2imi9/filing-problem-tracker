@@ -30,7 +30,7 @@
       tb.appendChild(tr);
     });
     if (ga) {
-      var sr = el("tr"); sr.appendChild(el("td", null, "Share of filings sent"));
+      var sr = el("tr"); sr.appendChild(el("td", null, "Share sent back"));
       for (var i = 0; i <= nCols; i++) {
         var f = 0, a = 0; DAYS.forEach(function (d, di) { f += gk[di][i]; a += ga[di][i]; });
         sr.appendChild(el("td", { "class": i < nCols ? "mid" : "num" }, pct(f, a)));
@@ -40,8 +40,8 @@
     t.appendChild(tb);
     $("timeNote").textContent = bands ? "by day of the week and time sent" : "by day of the week";
     var untimed = rs.length - timed;
-    $("timeHint").textContent = (!rs.length ? "No flagged filings match these filters. " : "")
-      + (bands ? "Office hours are 8 am to 5 pm. " + (untimed ? untimed + " flagged filings have no time, so they count only under All. " : "") : "This data has no times, so only the day of the week is shown. ")
+    $("timeHint").textContent = (!rs.length ? "No filings sent back match these filters. " : "")
+      + (bands ? "Office hours are 8 am to 5 pm. " + (untimed ? untimed + " filings sent back have no time, so they count only under All. " : "") : "This data has no times, so only the day of the week is shown. ")
       + (dataMode === "sample" ? "Times in the sample are made up." : "");
   }
 
@@ -78,8 +78,8 @@
       var tc = topEntries(pr.counties)[0], many = Object.keys(pr.counties).length > 1;
       return {
         pair: pr,
-        head: pr.form + ": " + pr.n + " flagged for \u201c" + pr.tag.toLowerCase() + "\u201d.",
-        body: "That is " + pct(pr.n, formN[pr.form]) + " of the flagged filings on this form." + (!oneCounty && many ? " " + tc[0] + (isCounty(tc[0]) ? " County" : "") + " has the most, " + tc[1] + "." : ""),
+        head: pr.form + ": " + pr.n + " sent back for \u201c" + pr.tag.toLowerCase() + "\u201d.",
+        body: "That is " + pct(pr.n, formN[pr.form]) + " of the filings sent back on this form." + (!oneCounty && many ? " " + tc[0] + (isCounty(tc[0]) ? " County" : "") + " has the most, " + tc[1] + "." : ""),
         fix: FIXES[pr.tag]
       };
     }
@@ -116,7 +116,7 @@
         items.push({ head: "Filings sent outside office hours are sent back more often: " + pct(offF, offN) + ", against " + pct(onF, onN) + " in office hours.", body: offN.toLocaleString() + " of " + timedAll.length.toLocaleString() + " filings were sent in the evening, at night or on a weekend.", fix: afterFix });
     } else if (!curHasSubs && timedF.length >= 30) {
       var off = timedF.filter(offHours).length;
-      if (off / timedF.length >= 0.3) items.push({ head: pct(off, timedF.length) + " of flagged filings were sent outside office hours.", body: "No one at the clerk's office could answer questions then.", fix: afterFix });
+      if (off / timedF.length >= 0.3) items.push({ head: pct(off, timedF.length) + " of filings sent back were sent outside office hours.", body: "No one at the clerk's office could answer questions then.", fix: afterFix });
     }
     items.forEach(function (it) {
       var li = el("li");
@@ -125,7 +125,56 @@
       if (it.fix) li.appendChild(el("p", { "class": "fix" }, "Possible fix: " + it.fix));
       list.appendChild(li);
     });
-    if (!items.length) list.appendChild(el("li", null, "Not enough flagged filings here to point anywhere yet."));
+    if (!items.length) list.appendChild(el("li", null, "Not enough filings sent back here to point anywhere yet."));
     return items;
   }
 
+
+  // ---------- Trends: recent months against the months before, and a simple forecast ----------
+  // Counted by code. The last month is left out when the data stops early in it, so a half month does not look like a drop.
+  function renderTrends(rs) {
+    var list = $("trends"); list.innerHTML = "";
+    var from = $("fFrom").value, to = $("fTo").value; if (from > to) { var x = from; from = to; to = x; }
+    var ms = curMonths.filter(function (m) { return m >= from && m <= to; });
+    var end = lastDay(), part = end && +end.slice(8, 10) < 25 && ms[ms.length - 1] === end.slice(0, 7);
+    var full = part ? ms.slice(0, -1) : ms, k = Math.min(3, Math.floor(full.length / 2)), items = [];
+    function span(a) { return a.length === 1 ? monthLabel(a[0]) : MONTHS[+a[0].slice(5, 7) - 1] + " to " + monthLabel(a[a.length - 1]); }
+    if (k < 1 || !rs.length) {
+      list.appendChild(el("li", null, rs.length ? "Pick at least two full months in From and To to see a trend." : "No filings sent back match these filters."));
+      return;
+    }
+    var recent = full.slice(-k), before = full.slice(-2 * k, -k);
+    function inM(r, set) { return set.indexOf(r.date.slice(0, 7)) >= 0; }
+    var rN = rs.filter(function (r) { return inM(r, recent); }), bN = rs.filter(function (r) { return inM(r, before); });
+    var rAvg = rN.length / k, bAvg = bN.length / k;
+    function change(a, b) { return b ? Math.round((a - b) / b * 100) : null; }
+    var ch = change(rAvg, bAvg);
+    items.push({
+      head: "Filings sent back: about " + Math.round(rAvg) + " a month in " + span(recent) + ", against " + Math.round(bAvg) + " in " + span(before) + (ch === null ? "." : " (" + (ch > 0 ? "+" : "") + ch + "%)."),
+      body: ch === null ? "" : (ch >= 10 ? "More filings are being sent back than before." : ch <= -10 ? "Fewer filings are being sent back than before." : "About the same as before.")
+    });
+    // The problem that grew the most, and the one that fell the most, among problems with enough filings to tell.
+    var rc = countTags(rN), bc = countTags(bN), up = null, down = null;
+    TAGS.forEach(function (t) {
+      var r = rc[t] || 0, b = bc[t] || 0, c = change(r, b);
+      if (r >= 6 && b >= 3 && c >= 25 && (!up || r - b > up.r - up.b)) up = { t: t, r: r, b: b, c: c };
+      if (b >= 6 && c !== null && c <= -25 && (!down || b - r > down.b - down.r)) down = { t: t, r: r, b: b, c: c };
+    });
+    function fl(n) { return n + (n === 1 ? " filing" : " filings"); }
+    if (up) items.push({ head: "Growing: “" + up.t.toLowerCase() + "”, " + fl(up.r) + " in " + span(recent) + " against " + up.b + " before (+" + up.c + "%).", body: "Worth a look before it becomes one of the most common problems.", fix: FIXES[up.t] });
+    if (down) items.push({ head: "Shrinking: “" + down.t.toLowerCase() + "”, " + fl(down.r) + " in " + span(recent) + " against " + down.b + " before (" + down.c + "%).", body: "If something changed around then, check it under Over time, Before and after a change." });
+    // Forecast: the recent monthly pace, carried forward three months.
+    var top = topEntries(rc)[0];
+    items.push({
+      head: "If the recent pace holds, expect about " + Math.round(rAvg * 3).toLocaleString() + " filings sent back in the next three months.",
+      body: top ? "About " + Math.round(top[1] / k * 3) + " of them for “" + top[0].toLowerCase() + "”, the most common problem lately." : ""
+    });
+    items.forEach(function (it) {
+      var li = el("li");
+      li.appendChild(el("strong", null, it.head));
+      if (it.body) li.appendChild(el("p", null, it.body));
+      if (it.fix) li.appendChild(el("p", { "class": "fix" }, "Possible fix: " + it.fix));
+      list.appendChild(li);
+    });
+    if (part) list.appendChild(el("li", { "class": "note" }, monthLabel(end.slice(0, 7)) + " is left out because the data stops on " + MONTHS[+end.slice(5, 7) - 1] + " " + +end.slice(8, 10) + "."));
+  }

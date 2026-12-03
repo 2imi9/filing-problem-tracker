@@ -88,9 +88,9 @@ section.view { display: grid; gap: 48px; }
 label.f, .label-sm { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
 label.f { display: grid; gap: 6px; }
 .label-sm { margin: 0; }
-select, input[type="text"], textarea { font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--field); border-radius: 4px; padding: 10px 12px; min-height: 44px; width: 100%; text-transform: none; letter-spacing: 0; font-weight: 400; transition: border-color 0.15s ease; }
+select, input[type="text"], input[type="date"], textarea { font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--field); border-radius: 4px; padding: 10px 12px; min-height: 44px; width: 100%; text-transform: none; letter-spacing: 0; font-weight: 400; transition: border-color 0.15s ease; }
 select { cursor: pointer; }
-select:hover, input[type="text"]:hover, textarea:hover { border-color: var(--accent); }
+select:hover, input[type="text"]:hover, input[type="date"]:hover, textarea:hover { border-color: var(--accent); }
 textarea { font-family: var(--font-data); font-size: 0.82rem; line-height: 1.55; resize: vertical; }
 
 /* Problem chips: pressed state is a fill plus a tick, so color is not the only signal */
@@ -233,6 +233,31 @@ svg text { fill: var(--muted); font-family: var(--font-data); font-size: 11px; }
 .insights strong { font-weight: 700; }
 .insights p { margin: 4px 0 0; }
 .insights .fix { color: var(--muted); font-size: 0.92rem; }
+.insights li.note { list-style: none; margin-left: -1.4em; color: var(--muted); font-size: 0.92rem; }
+/* Dashboard tabs: plain words with an underline, under the filters. */
+.subtabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-top: -24px; }
+.subtabs button { font: inherit; font-weight: 700; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; min-height: 44px; cursor: pointer; white-space: nowrap; }
+.subtabs button:hover { color: var(--accent); }
+.subtabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.subtabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tabpane { display: grid; gap: 48px; min-width: 0; }
+.tabpane[hidden] { display: none; }
+/* One line under each heading saying what the section is for. */
+.helps { margin: -12px 0 0; color: var(--muted); max-width: 76ch; }
+/* Number or Share: two plain words, the chosen one underlined. */
+.seg { display: flex; gap: 4px 16px; flex-wrap: wrap; font-size: 0.92rem; }
+.seg button { font: inherit; color: var(--muted); background: none; border: 0; padding: 4px 0; min-height: 32px; cursor: pointer; border-bottom: 2px solid transparent; }
+.seg button:hover { color: var(--accent); }
+.seg button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
+.seg::before { content: "Show as:"; color: var(--muted); padding: 4px 0; align-self: center; }
+/* Mark your own change */
+.mark-change > summary { list-style: none; width: fit-content; min-height: 44px; display: flex; align-items: center; }
+.mark-change > summary::-webkit-details-marker { display: none; }
+.mark-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; padding-top: 8px; }
+.mark-form label.f:first-child { grid-column: 1 / -1; }
+.mark-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.mark-acts .hint { margin: 0; }
+#evRemove { justify-self: start; min-height: 32px; }
 .data-line { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: -24px; }
 .data-line p { min-width: 0; overflow-wrap: anywhere; }
 .data-line p:focus { outline: none; }
@@ -324,7 +349,8 @@ td.mid { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .county-panel .trend rect { fill: var(--accent); }
 .county-panel .actions { gap: 8px; }
 @media print {
-  header.top, .tabbar, footer, .skip, button, #view-log, #view-import, .menu, .chat, .fixbox { display: none !important; }
+  header.top, .tabbar, footer, .skip, button, #view-log, #view-import, .menu, .chat, .fixbox, .subtabs, .seg, .mark-change { display: none !important; }
+  .tabpane[hidden] { display: grid !important; }  /* paper gets every tab */
   body { background: #fff; } main .wrap { padding-block: 0; }
   .panel { break-inside: avoid; }
   #filterBar { position: static; background: none; box-shadow: none !important; }

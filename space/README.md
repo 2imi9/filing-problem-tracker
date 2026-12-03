@@ -1,5 +1,5 @@
 ---
-title: Filing Problem Tracker
+title: Court Filing Analytics
 colorFrom: blue
 colorTo: yellow
 sdk: docker
@@ -8,7 +8,7 @@ pinned: false
 short_description: Why court filings without a lawyer get rejected
 ---
 
-# Filing Problem Tracker
+# Court Filing Analytics
 
 Student prototype for Northeastern CS4535 AI for Impact, Team 1. Not affiliated with the Indiana courts. All data is made up, and it gives no legal advice.
 

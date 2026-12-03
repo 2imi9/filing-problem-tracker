@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/cover.png" alt="Filing Problem Tracker, beside an Indiana courthouse drawn in ASCII characters." width="960">
+  <img src="docs/assets/cover.png" alt="Court Filing Analytics, beside an Indiana courthouse drawn in ASCII characters." width="960">
 </p>
 
-# Filing Problem Tracker
+# Court Filing Analytics
 
 A small web tool for Indiana trial courts. Clerks tag why a filing from someone without a lawyer was rejected, and court leaders see which problems are most common and whether a fix helped.
 
@@ -13,7 +13,7 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 
 ## What it does
 
-- **Dashboard.** The demo opens here. The most common problems by county, case type and form, the share of filings sent back, when they were sent, an Indiana county map with a breakdown for each county, a short list of where to act first, and CSV or PDF exports.
+- **Dashboard.** The demo opens here, in five tabs (Overview, Problems, Counties, Forms, Over time), each section with a one-line "helps you" note. The most common problems by county, case type and form, the share of filings sent back, when they were sent, an Indiana county map with a breakdown for each county, a short list of where to act first, trends and a simple forecast, number or share views, before and after a change you mark yourself, and CSV or PDF exports.
 - **Before and after.** Whether a change, such as a revised form, reduced a problem.
 - **Tag a filing.** A clerk picks the county, case type and form, types a short note, accepts or changes the suggested problem, and saves. No names or case numbers.
 - **Import past filings.** Paste or upload a spreadsheet export with any column names, or try the made-up Odyssey-style export, and the tool sorts each typed reason into the same problem list. Name and contact columns are not kept, and names, phone numbers, emails and case numbers in the reasons show as a mosaic. The dashboard can then show only those rows.

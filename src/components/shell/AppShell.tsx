@@ -18,7 +18,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 import styles from "./AppShell.module.css";
 
-export const APP_NAME = "Filing Problem Tracker";
+export const APP_NAME = "Court Filing Analytics";
 
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 

@@ -47,6 +47,7 @@
     mapNote = "";
     $("fCounty").value = ""; $("fCase").value = ""; $("fFrom").value = ""; $("fTo").value = "";
     refreshDims();
+    fillMark(); fillEvents();
     if (currentView === "dashboard") renderDashboard(); else renderFlag();
   }
   function renderFlag() {
@@ -61,12 +62,99 @@
   }
   window.addEventListener("scroll", markStuck, { passive: true });
   window.addEventListener("resize", markStuck);
-  fillSelect($("evSel"), EVENTS.map(function (e) { return { value: e.id, label: e.name }; }));
+
+  // ---------- Dashboard tabs: one kind of data at a time ----------
+  var DTABS = ["overview", "problems", "counties", "forms", "time"], dtab = "overview";
+  function showDtab(name, focus) {
+    dtab = name;
+    DTABS.forEach(function (n) {
+      var on = n === name, b = $("st-" + n);
+      $("tab-" + n).hidden = !on;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (focus) $("st-" + name).focus();
+    markStuck();
+  }
+  DTABS.forEach(function (n, i) {
+    var b = $("st-" + n);
+    b.addEventListener("click", function () { showDtab(n); });
+    b.addEventListener("keydown", function (e) {  // arrow keys move between tabs, as in any tab list
+      var to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? DTABS.length - 1 : null;
+      if (to === null) return;
+      e.preventDefault();
+      showDtab(DTABS[(to + DTABS.length) % DTABS.length], true);
+    });
+  });
+
+  // ---------- Two-way switches (Number or Share) ----------
+  function segValue(id) { var b = $(id).querySelector('[aria-pressed="true"]'); return b ? b.getAttribute("data-v") : ""; }
+  ["barsBy", "heatBy"].forEach(function (id) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-v]"); if (!b) return;
+      $(id).querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      renderDashboard();
+    });
+  });
+
+  // ---------- Changes to check before and after: the sample's, plus ones people mark ----------
+  var myEvents = [];
+  try {
+    var savedEv = JSON.parse(localStorage.getItem("cfa-changes") || "[]");
+    if (Array.isArray(savedEv)) myEvents = savedEv.filter(function (e) {
+      return e && typeof e.id === "string" && typeof e.name === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && TAGS.indexOf(e.tag) >= 0;
+    });
+  } catch (x) { myEvents = []; }
+  function saveEvents() { try { localStorage.setItem("cfa-changes", JSON.stringify(myEvents)); } catch (x) { /* kept for this visit only */ } }
+  function evList() { return (dataMode === "sample" ? EVENTS : []).concat(myEvents); }
+  function currentEvent() { var id = $("evSel").value; return evList().filter(function (e) { return e.id === id; })[0]; }
+  function fillEvents(pick) {
+    var list = evList(), was = pick || $("evSel").value;
+    fillSelect($("evSel"), list.map(function (e) { return { value: e.id, label: e.name }; }));
+    if (list.some(function (e) { return e.id === was; })) $("evSel").value = was;
+    $("evSel").disabled = !list.length;
+  }
+  function lastDay() { return records.reduce(function (m, r) { return r.date > m ? r.date : m; }, ""); }
+  function fillMark() {
+    fillSelect($("mkCounty"), curCounties, "All counties");
+    fillSelect($("mkCase"), curCases, "All case types");
+    if (!$("mkTag").options.length) { fillSelect($("mkTag"), TAGS); $("mkTag").value = TAGS[0]; }
+    // A change needs at least one month of data before it and a day of data after it.
+    var hi = lastDay();
+    $("mkDate").min = curMonths.length > 1 ? curMonths[1] + "-01" : "";
+    $("mkDate").max = hi;
+  }
   fillSelect($("evTag"), TAGS);
-  $("evSel").addEventListener("change", function () { $("evTag").value = currentEvent().tag; renderEvent(); });
-  $("evTag").addEventListener("change", renderEvent);
-  function currentEvent() { var id = $("evSel").value; return EVENTS.filter(function (e) { return e.id === id; })[0]; }
+  fillMark();
+  fillEvents(EVENTS[0].id);
   $("evTag").value = EVENTS[0].tag;
+  $("evSel").addEventListener("change", function () { var ev = currentEvent(); if (ev) $("evTag").value = ev.tag; renderEvent(); });
+  $("evTag").addEventListener("change", renderEvent);
+  $("markForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = scrub($("mkName").value.trim()).text, date = $("mkDate").value, msg = $("mkMsg");
+    if (!name) { msg.textContent = "Say what changed, in a few words."; $("mkName").focus(); return; }
+    if (!date || (date < $("mkDate").min) || (date > $("mkDate").max)) {
+      msg.textContent = "Pick a date between " + $("mkDate").min + " and " + $("mkDate").max + ", so there are months before and after it.";
+      $("mkDate").focus(); return;
+    }
+    var county = $("mkCounty").value, ct = $("mkCase").value, tag = $("mkTag").value;
+    var when = MONTHS[+date.slice(5, 7) - 1] + " " + +date.slice(8, 10);
+    var ev = { id: "mine-" + myEvents.length + "-" + date + "-" + hashText(name), name: name + " (" + (county || "all counties") + ", " + when + ")", date: date, county: county, caseType: ct, tag: tag,
+      desc: "Your change: " + name + ", from " + monthLabel(date.slice(0, 7)).replace(" ", " " + +date.slice(8, 10) + ", ") + ".", mine: true };
+    myEvents.push(ev); saveEvents();
+    fillEvents(ev.id); $("evTag").value = tag;
+    $("mkName").value = ""; msg.textContent = "Added. Kept in this browser only. No names or case numbers.";
+    $("markBox").open = false;
+    renderEvent();
+    $("evSel").focus();
+  });
+  $("evRemove").addEventListener("click", function () {
+    var ev = currentEvent(); if (!ev || !ev.mine) return;
+    myEvents = myEvents.filter(function (e) { return e.id !== ev.id; }); saveEvents();
+    fillEvents(); var now = currentEvent(); if (now) $("evTag").value = now.tag;
+    renderEvent(); $("evSel").disabled ? $("markBox").querySelector("summary").focus() : $("evSel").focus();
+  });
 
   // Flagged filings that match the filters. withAccepted gives instead every filing with a known status, accepted
   // or not, for shares of filings sent; rows whose status is unknown are left out of those shares.
@@ -84,7 +172,7 @@
     return counts;
   }
   function topEntries(counts) { return Object.keys(counts).map(function (k) { return [k, counts[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
-  function bars(container, entries, total) {
+  function bars(container, entries, total, asShare) {
     container.innerHTML = "";
     var max = entries.reduce(function (m, e) { return Math.max(m, e[1]); }, 0) || 1;
     entries.forEach(function (e) {
@@ -92,10 +180,10 @@
       row.appendChild(el("div", null, e[0]));
       var tr = el("div", { "class": "bar-track" }); var fill = el("div", { "class": "bar-fill" }); fill.style.width = (e[1] / max * 100) + "%"; tr.appendChild(fill);
       row.appendChild(tr);
-      row.appendChild(el("div", { "class": "n", title: total ? Math.round(e[1] / total * 100) + "% of flagged filings" : "" }, String(e[1])));
+      row.appendChild(el("div", { "class": "n", title: asShare ? e[1] + " filings" : (total ? Math.round(e[1] / total * 100) + "% of filings sent back" : "") }, asShare ? pct(e[1], total) : String(e[1])));
       container.appendChild(row);
     });
-    if (!entries.length) container.appendChild(el("p", { "class": "hint" }, "No flagged filings match these filters."));
+    if (!entries.length) container.appendChild(el("p", { "class": "hint" }, "No filings sent back match these filters."));
   }
 
   function pct(a, b) { return b ? Math.round(a / b * 100) + "%" : "0%"; }
@@ -119,13 +207,13 @@
     var multi = rs.filter(function (r) { return r.tags.length > 1; }).length;
     function kpi(label, v, s, small) { var d = el("div", { "class": "kpi" }); d.appendChild(el("div", { "class": "label-sm" }, label)); d.appendChild(el("div", { "class": "v" + (small ? " sm" : "") }, v)); d.appendChild(el("div", { "class": "s" }, s)); k.appendChild(d); }
     var everyF = every.filter(isFlagged).length;
-    kpi("Flagged filings", rs.length.toLocaleString(), curHasSubs ? pct(everyF, every.length) + " of " + every.length.toLocaleString() + " filings sent were flagged" : "in the selected months");
-    kpi("Most common problem", te.length ? te[0][0] : "None", te.length ? "on " + Math.round(te[0][1] / rs.length * 100) + "% of flagged filings" : "", true);
-    kpi("County with most", topC ? topC[0] : "None", topC ? topC[1] + " flagged filings" : "", true);
-    kpi("More than one problem", rs.length ? Math.round(multi / rs.length * 100) + "%" : "0%", "of flagged filings");
+    kpi("Filings sent back", rs.length.toLocaleString(), curHasSubs ? pct(everyF, every.length) + " of " + every.length.toLocaleString() + " filings were sent back" : "in the selected months");
+    kpi("Most common problem", te.length ? te[0][0] : "None", te.length ? "on " + Math.round(te[0][1] / rs.length * 100) + "% of filings sent back" : "", true);
+    kpi("County with most", topC ? topC[0] : "None", topC ? topC[1] + " filings sent back" : "", true);
+    kpi("More than one problem", rs.length ? Math.round(multi / rs.length * 100) + "%" : "0%", "of filings sent back");
 
-    $("barsNote").textContent = "share of " + rs.length + " flagged filings";
-    bars($("bars"), te, rs.length);
+    $("barsNote").textContent = "out of " + rs.length.toLocaleString() + " filings sent back";
+    bars($("bars"), te, rs.length, segValue("barsBy") === "share");
     var oc = {}; rs.forEach(function (r) { oc[r.outcome] = (oc[r.outcome] || 0) + 1; });
     bars($("outBars"), OUTCOMES.filter(function (o) { return oc[o]; }).map(function (o) { return [o, oc[o]]; }), rs.length);
 
@@ -135,13 +223,18 @@
     var thead = el("thead"), hr = el("tr");
     hr.appendChild(el("th", null, "County"));
     cols.forEach(function (c) { hr.appendChild(el("th", { "class": "num" }, c)); });
-    hr.appendChild(el("th", { "class": "num right" }, "All flagged"));
-    if (curHasSubs) hr.appendChild(el("th", { "class": "num right" }, "Share of filings sent"));
+    hr.appendChild(el("th", { "class": "num right" }, "All sent back"));
+    if (curHasSubs) hr.appendChild(el("th", { "class": "num right" }, "Share sent back"));
     thead.appendChild(hr); heat.appendChild(thead);
     var sentBy = curHasSubs ? sentCounts(every, function (r) { return r.county; }) : {};
     var tb = el("tbody"), maxCell = 1, grid = {};
     var countiesShown = $("fCounty").value ? [$("fCounty").value] : curCounties.filter(function (c) { return dataMode === "sample" ? COUNTIES.indexOf(c) >= 0 || byCounty[c] : byCounty[c] || sentBy[c]; });
-    countiesShown.forEach(function (c) { grid[c] = countTags(rs.filter(function (r) { return r.county === c; })); cols.forEach(function (t) { maxCell = Math.max(maxCell, grid[c][t] || 0); }); });
+    var heatShare = segValue("heatBy") === "share";  // share: of that county's filings sent back, so a small county compares with a big one
+    function cellOf(c, t) { var v = grid[c][t] || 0; return heatShare ? (byCounty[c] ? v / byCounty[c] : 0) : v; }
+    countiesShown.forEach(function (c) { grid[c] = countTags(rs.filter(function (r) { return r.county === c; })); });
+    countiesShown.forEach(function (c) { cols.forEach(function (t) { maxCell = Math.max(maxCell, cellOf(c, t)); }); });
+    if (heatShare) { maxCell = 0.01; countiesShown.forEach(function (c) { cols.forEach(function (t) { maxCell = Math.max(maxCell, cellOf(c, t)); }); }); }
+    $("heatNote").textContent = heatShare ? "share of each county's filings sent back with each problem" : "filings sent back with each problem";
     countiesShown.forEach(function (c) {
       // The whole row goes to this county on the map; the name is a button so the keyboard can do it too.
       var tr = el("tr"), name = el("td");
@@ -150,10 +243,9 @@
       // A click that ends a text selection is not a request to go to the map.
       tr.addEventListener("click", function (e) { if (!e.target.closest("button") && String(window.getSelection())) return; showOnMap(c); });
       cols.forEach(function (t) {
-        var v = grid[c][t] || 0;
-        var td = el("td", { "class": "heat" }, String(v));
-        var pct = Math.round(v / maxCell * 45);
-        td.style.background = "color-mix(in srgb, var(--accent) " + pct + "%, var(--surface))";
+        var v = cellOf(c, t);
+        var td = el("td", { "class": "heat", title: (grid[c][t] || 0) + " of " + (byCounty[c] || 0) + " filings sent back" }, heatShare ? Math.round(v * 100) + "%" : String(v));
+        td.style.background = "color-mix(in srgb, var(--accent) " + Math.round(Math.min(1, v / maxCell) * 45) + "%, var(--surface))";
         tr.appendChild(td);
       });
       tr.appendChild(el("td", { "class": "num" }, String(byCounty[c] || 0)));
@@ -166,7 +258,7 @@
     var ft = $("forms"); ft.innerHTML = "";
     var fh = el("thead"), fr = el("tr");
     var formSent = curHasSubs ? sentCounts(every, function (r) { return r.form || "(not given)"; }) : {};
-    (curHasSubs ? ["Form", "Case type", "Flagged", "Share of filings sent", "Top problem", "Share with top problem"] : ["Form", "Case type", "Flagged", "Top problem", "Share with top problem"]).forEach(function (h) { fr.appendChild(el("th", h === "Flagged" || /^Share/.test(h) ? { "class": "num" } : null, h)); });
+    (curHasSubs ? ["Form", "Case type", "Sent back", "Share sent back", "Top problem", "Share with top problem"] : ["Form", "Case type", "Sent back", "Top problem", "Share with top problem"]).forEach(function (h) { fr.appendChild(el("th", h === "Sent back" || /^Share/.test(h) ? { "class": "num" } : null, h)); });
     fh.appendChild(fr); ft.appendChild(fh);
     var fb = el("tbody"), byForm = {};
     rs.forEach(function (r) { var key = r.form || "(not given)"; (byForm[key] = byForm[key] || { ct: r.caseType, rs: [] }).rs.push(r); });
@@ -187,8 +279,9 @@
     var found = renderInsights(rs, every);
     renderSummary(rs, every, te, topC, found);
     renderTimes(rs, every);
-    $("evPanel").hidden = dataMode !== "sample";
-    if (dataMode === "sample") renderEvent();
+    renderTrends(rs);
+    fillEvents();
+    renderEvent();
     markStuck();
   }
 

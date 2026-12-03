@@ -1,4 +1,4 @@
-# Filing Problem Tracker Constitution
+# Court Filing Analytics Constitution
 
 The rules every spec, plan and change in this repository must satisfy. If a feature cannot meet one of them, the feature changes, not the rule.
 

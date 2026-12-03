@@ -14,7 +14,7 @@ async function RedirectByRole(): Promise<never> {
 export default function HomePage() {
   return (
     <>
-      <h1 className="visually-hidden">Filing Problem Tracker</h1>
+      <h1 className="visually-hidden">Court Filing Analytics</h1>
       <Suspense fallback={<Spinner label="Opening the tracker" announce />}>
         <RedirectByRole />
       </Suspense>

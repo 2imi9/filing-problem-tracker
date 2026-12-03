@@ -4,20 +4,20 @@
   var synthText = "";
   function q(t) { return "\u201c" + t.toLowerCase() + "\u201d"; }
   function summaryText(rs, every, te, topC, items) {
-    if (!rs.length) return "There are no flagged filings for these filters, so there is nothing to summarize yet. Try a wider range of months or all counties.";
+    if (!rs.length) return "There are no filings sent back for these filters, so there is nothing to summarize yet. Try a wider range of months or all counties.";
     var county = $("fCounty").value, ct = $("fCase").value;
     var from = $("fFrom").value, to = $("fTo").value;
     var span = from && to ? (from === to ? "in " + monthLabel(from) : "from " + monthLabel(from) + " to " + monthLabel(to)) : "";
     var where = county ? " in " + county + (isCounty(county) ? " County" : "") : "";
     var what = ct ? " " + ct.toLowerCase() : "";
     var out = [];
-    var first = "Looking at " + rs.length.toLocaleString() + " flagged" + what + " filings" + where + (span ? " " + span : "");
+    var first = "Looking at " + rs.length.toLocaleString() + " sent-back" + what + " filings" + where + (span ? " " + span : "");
     if (curHasSubs) { var f = every.filter(isFlagged).length; first += ", " + pct(f, every.length) + " of the " + every.length.toLocaleString() + " filings sent came back flagged"; }
     first += (te[0] ? ", the clearest pattern is " + q(te[0][0]) + ", on " + pct(te[0][1], rs.length) + " of them" + (te[1] ? ", followed by " + q(te[1][0]) + " at " + pct(te[1][1], rs.length) : "") : "") + ".";
     out.push(first);
-    if (!county && topC) out.push(topC[0] + (isCounty(topC[0]) ? " County" : "") + " has the most flagged filings, " + topC[1].toLocaleString() + ", so a change there would reach the most people.");
+    if (!county && topC) out.push(topC[0] + (isCounty(topC[0]) ? " County" : "") + " has the most filings sent back, " + topC[1].toLocaleString() + ", so a change there would reach the most people.");
     var lead = items.filter(function (it) { return it.pair; })[0];
-    if (lead) out.push("The first place I would look is the " + lead.pair.form + ", where " + lead.pair.n + " filings were flagged for " + q(lead.pair.tag) + ". One fix to try: " + FIXES[lead.pair.tag].charAt(0).toLowerCase() + FIXES[lead.pair.tag].slice(1));
+    if (lead) out.push("The first place I would look is the " + lead.pair.form + ", where " + lead.pair.n + " filings were sent back for " + q(lead.pair.tag) + ". One fix to try: " + FIXES[lead.pair.tag].charAt(0).toLowerCase() + FIXES[lead.pair.tag].slice(1));
     out.push("These counts show where filings are sent back, not why, so check a few of these filings with clerks before changing a form.");
     return out.join(" ");
   }
@@ -62,7 +62,7 @@
   function placeName(c) { return c + (isCounty(c) ? " County" : ""); }
   function answerFor(question) {
     var t = question.toLowerCase(), rows = lastRows.slice(), bits = [];
-    if (!rows.length) return "There are no flagged filings for these filters, so I have nothing to go on. Try all counties or a wider range of months.";
+    if (!rows.length) return "There are no filings sent back for these filters, so I have nothing to go on. Try all counties or a wider range of months.";
     // A county or case type named in the question, else the one picked in the dashboard filters.
     var county = curCounties.filter(function (c) { return says(t, c); })[0] || $("fCounty").value;
     var ct = curCases.filter(function (c) { return says(t, c); })[0] || $("fCase").value;
@@ -70,12 +70,12 @@
     if (county) rows = rows.filter(function (r) { return r.county === county; });
     if (ct) rows = rows.filter(function (r) { return r.caseType === ct; });
     var scope = (ct ? ct.toLowerCase() + " " : "") + "filings" + (county ? " in " + placeName(county) : "");
-    if (!rows.length) return "There are no flagged " + scope + " on the dashboard right now, so I cannot say anything about them yet.";
+    if (!rows.length) return "There are no sent-back " + scope + " on the dashboard right now, so I cannot say anything about them yet.";
     if (tag) {
       var hit = rows.filter(function (r) { return r.tags.indexOf(tag) >= 0; });
-      if (!hit.length) return "None of the " + rows.length.toLocaleString() + " flagged " + scope + " shown were flagged for " + q(tag) + ".";
+      if (!hit.length) return "None of the " + rows.length.toLocaleString() + " sent-back " + scope + " shown were sent back for " + q(tag) + ".";
       var hc = topEntries(countBy(hit, "county"))[0], hf = topEntries(countBy(hit, "form"))[0];
-      bits.push("\u201c" + tag + "\u201d is on " + hit.length.toLocaleString() + " of the " + rows.length.toLocaleString() + " flagged " + scope + " shown (" + pct(hit.length, rows.length) + ").");
+      bits.push("\u201c" + tag + "\u201d is on " + hit.length.toLocaleString() + " of the " + rows.length.toLocaleString() + " sent-back " + scope + " shown (" + pct(hit.length, rows.length) + ").");
       if (!county && hc) bits.push(placeName(hc[0]) + " has the most, " + hc[1] + (hf ? ", and the form it shows up on most is the " + hf[0] + " (" + hf[1] + ")." : "."));
       else if (hf) bits.push("The form it shows up on most is the " + hf[0] + ", with " + hf[1] + ".");
       bits.push("One fix to try: " + FIXES[tag].charAt(0).toLowerCase() + FIXES[tag].slice(1));
@@ -85,7 +85,7 @@
     if (/\bwhen\b|\btime|\bhours?\b|night|evening|weekend|\blate\b/.test(t)) {
       var timed = rows.filter(function (r) { return r.time; });
       if (timed.length < 10) return "Too few of these filings have a time sent to say when they come in.";
-      var off = timed.filter(offHours).length, said = pct(off, timed.length) + " of the flagged " + scope + " with a time were sent in the evening, at night or on a weekend, when no one at the clerk's office could answer questions.";
+      var off = timed.filter(offHours).length, said = pct(off, timed.length) + " of the sent-back " + scope + " with a time were sent in the evening, at night or on a weekend, when no one at the clerk's office could answer questions.";
       if (curHasSubs) {
         var sent = lastEvery.filter(function (r) { return r.time && (!county || r.county === county) && (!ct || r.caseType === ct); });
         var so = sent.filter(offHours), si = sent.filter(function (r) { return !offHours(r); });
@@ -95,22 +95,22 @@
     }
     if (/form/.test(t)) {
       var tf = topEntries(countBy(rows, "form")).slice(0, 3);
-      return "The forms with the most flagged " + scope + " are " + tf.map(function (f) { return "the " + f[0] + " (" + f[1] + ")"; }).join(", ") + ". " + (te[0] ? "Across them, the most common problem is " + q(te[0][0]) + "." : "");
+      return "The forms with the most sent-back " + scope + " are " + tf.map(function (f) { return "the " + f[0] + " (" + f[1] + ")"; }).join(", ") + ". " + (te[0] ? "Across them, the most common problem is " + q(te[0][0]) + "." : "");
     }
     if (/fix|\bdo\b|change|improve|help|first|priorit|start|\bact\b/.test(t) && county) {
-      return te[0] ? "In " + placeName(county) + ", I would start with " + q(te[0][0]) + ", on " + te[0][1] + " of " + rows.length + " flagged filings (" + pct(te[0][1], rows.length) + "). One fix to try: " + FIXES[te[0][0]].charAt(0).toLowerCase() + FIXES[te[0][0]].slice(1) : "Nothing stands out in " + placeName(county) + " yet.";
+      return te[0] ? "In " + placeName(county) + ", I would start with " + q(te[0][0]) + ", on " + te[0][1] + " of " + rows.length + " filings sent back (" + pct(te[0][1], rows.length) + "). One fix to try: " + FIXES[te[0][0]].charAt(0).toLowerCase() + FIXES[te[0][0]].slice(1) : "Nothing stands out in " + placeName(county) + " yet.";
     }
     if (/where|which county|counties|start|first|most|worst|priorit/.test(t)) {
-      if (county) return "Only " + placeName(county) + " is in view, with " + rows.length.toLocaleString() + " flagged " + scope.replace(" in " + placeName(county), "") + ". Pick All counties in the County filter to compare counties.";
+      if (county) return "Only " + placeName(county) + " is in view, with " + rows.length.toLocaleString() + " sent-back " + scope.replace(" in " + placeName(county), "") + ". Pick All counties in the County filter to compare counties.";
       var bc = topEntries(countBy(rows, "county"));
       var top = rows.filter(function (r) { return r.county === bc[0][0]; }), tp = topEntries(countTags(top))[0];
-      return "I would start with " + placeName(bc[0][0]) + ": it has " + bc[0][1].toLocaleString() + " of the " + rows.length.toLocaleString() + " flagged " + scope + " shown (" + pct(bc[0][1], rows.length) + ")" + (tp ? ", most often for " + q(tp[0]) + " (" + tp[1] + ")" : "") + "." + (bc[1] ? " " + placeName(bc[1][0]) + " comes next with " + bc[1][1].toLocaleString() + "." : "");
+      return "I would start with " + placeName(bc[0][0]) + ": it has " + bc[0][1].toLocaleString() + " of the " + rows.length.toLocaleString() + " sent-back " + scope + " shown (" + pct(bc[0][1], rows.length) + ")" + (tp ? ", most often for " + q(tp[0]) + " (" + tp[1] + ")" : "") + "." + (bc[1] ? " " + placeName(bc[1][0]) + " comes next with " + bc[1][1].toLocaleString() + "." : "");
     }
     if (/fix|\bdo\b|change|improve|help/.test(t) && te[0]) {
       return "The biggest problem in the " + scope + " shown is " + q(te[0][0]) + ", on " + pct(te[0][1], rows.length) + " of them. One fix to try: " + FIXES[te[0][0]].charAt(0).toLowerCase() + FIXES[te[0][0]].slice(1) + (te[1] ? " Next would be " + q(te[1][0]) + ": " + FIXES[te[1][0]].charAt(0).toLowerCase() + FIXES[te[1][0]].slice(1) : "");
     }
-    if (/why/.test(t)) return "The counts show where filings are sent back, not why. " + (te[0] ? "The most common reason clerks gave is " + q(te[0][0]) + ", on " + pct(te[0][1], rows.length) + " of the flagged " + scope + "; " : "") + "a few conversations with clerks would tell us what filers misunderstand.";
-    return "There are " + rows.length.toLocaleString() + " flagged " + scope + " shown" + (te[0] ? ", most often for " + q(te[0][0]) + " (" + pct(te[0][1], rows.length) + ")" + (te[1] ? " and " + q(te[1][0]) + " (" + pct(te[1][1], rows.length) + ")" : "") : "") + ". You can ask which county to start with, about a problem such as missing signatures, about a form, or when filings are sent.";
+    if (/why/.test(t)) return "The counts show where filings are sent back, not why. " + (te[0] ? "The most common reason clerks gave is " + q(te[0][0]) + ", on " + pct(te[0][1], rows.length) + " of the sent-back " + scope + "; " : "") + "a few conversations with clerks would tell us what filers misunderstand.";
+    return "There are " + rows.length.toLocaleString() + " sent-back " + scope + " shown" + (te[0] ? ", most often for " + q(te[0][0]) + " (" + pct(te[0][1], rows.length) + ")" + (te[1] ? " and " + q(te[1][0]) + " (" + pct(te[1][1], rows.length) + ")" : "") : "") + ". You can ask which county to start with, about a problem such as missing signatures, about a form, or when filings are sent.";
   }
   function countBy(rows, key) { var o = {}; rows.forEach(function (r) { var k = r[key] || "form not given"; o[k] = (o[k] || 0) + 1; }); return o; }
   var TRY = ["Which county should we start with?", "Tell me about missing signatures", "Summarize the dashboard again"];

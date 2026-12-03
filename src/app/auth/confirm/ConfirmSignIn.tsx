@@ -28,7 +28,7 @@ export function ConfirmSignIn() {
   }
 
   return (
-    <Card title="Sign in to the Filing Problem Tracker">
+    <Card title="Sign in to Court Filing Analytics">
       <p>Press the button to finish signing in on this device. The link in your email works once.</p>
       {/* A plain form, so the token is sent only when the person presses the button. */}
       <form className={styles.form} method="get" action="/api/auth/callback" onSubmit={() => setSubmitted(true)}>

@@ -58,7 +58,7 @@ function unavailable(request: NextRequest): NextResponse {
     const body: ApiErrorBody = { error: { code: "unavailable", message: UNAVAILABLE_MESSAGE, requestId } };
     return NextResponse.json(body, { status: 503, headers: { ...headers, "x-request-id": requestId } });
   }
-  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Filing Problem Tracker</title></head><body><h1>Filing Problem Tracker</h1><p>${UNAVAILABLE_MESSAGE}</p><p>You have not been signed out. Reload this page to try again.</p></body></html>`;
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Court Filing Analytics</title></head><body><h1>Court Filing Analytics</h1><p>${UNAVAILABLE_MESSAGE}</p><p>You have not been signed out. Reload this page to try again.</p></body></html>`;
   return new NextResponse(page, { status: 503, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
 }
 

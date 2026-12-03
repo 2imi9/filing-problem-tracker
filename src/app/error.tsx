@@ -15,7 +15,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <div className={styles.status}>
-      <title>Something went wrong | Filing Problem Tracker</title>
+      <title>Something went wrong | Court Filing Analytics</title>
       <h1>Something went wrong</h1>
       <p className={styles.lead} role="alert">
         This page could not be shown. Nothing you saved earlier was lost. Try again, or go back to the start.
