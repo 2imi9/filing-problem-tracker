@@ -25,12 +25,17 @@
   </div>
 </header>
 <div class="tabbar">
-  <div class="wrap">
+  <div class="wrap tabbar-in">
     <nav class="tabs" aria-label="Views">
       <a href="#dashboard"><span class="n">1</span>Dashboard <small>court leaders</small></a>
       <a href="#log"><span class="n">2</span>Tag a filing <small>clerk</small></a>
       <a href="#import"><span class="n">3</span>Import <small>past rejections</small></a>
     </nav>
+    <button type="button" class="theme-btn" id="themeToggle" aria-pressed="false" aria-label="Switch to dark theme">
+      <svg class="ic ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="ic ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <span class="theme-lbl">Dark</span>
+    </button>
   </div>
 </div>
 
@@ -45,15 +50,21 @@
           <h2 id="h-log">Tag a filing problem</h2>
           <div class="fields">
             <label class="f">County<select id="logCounty"></select></label>
+            <label class="f">Filing date<input type="date" id="logDate" min="2020-01-01" max="2026-10-30" value="2026-10-30"></label>
             <label class="f">Case type<select id="logCase"></select></label>
             <label class="f">Form<select id="logForm1"></select></label>
           </div>
           <p class="status err" id="logErr" role="alert" hidden></p>
           <label class="f">What was wrong, in your words (optional)<input type="text" id="logNote" maxlength="200" autocomplete="off" placeholder="e.g. only one incident described. No names or case numbers."></label>
+          <div class="pii-warn" id="logPiiWarn" aria-live="polite" hidden></div>
           <p class="hint ai-line" id="aiLine">Keyword rules suggest here. The <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker#log">Hugging Face copy</a> uses Kev (AI).</p>
           <div class="suggest" id="suggest" aria-live="polite" hidden></div>
-          <div class="label-sm" id="tagsLabel">What was wrong? Click all that apply.</div>
+          <div class="tags-head">
+            <div class="label-sm" id="tagsLabel">What was wrong? Click all that apply.</div>
+            <label class="check-inline"><input type="checkbox" id="logNumKeys" checked> Number-key shortcuts (1–0)</label>
+          </div>
           <div class="chips" id="logTags" role="group" aria-labelledby="tagsLabel"></div>
+          <span class="sr" id="logKeyStatus" aria-live="polite"></span>
           <div class="label-sm" id="outLabel">What happened to the filing?</div>
           <div class="outcomes" id="logOutcome" role="group" aria-labelledby="outLabel"></div>
           <div class="actions">
@@ -65,7 +76,8 @@
         <div class="panel plain">
           <h2>Recent entries <small>this desk</small></h2>
           <ul class="recent" id="recentList"></ul>
-          <p class="hint">Saved entries reach the dashboard right away.</p>
+          <p class="hint">Saved entries reach the dashboard right away and stay in this browser.</p>
+          <button type="button" class="linkish" id="recentClear" hidden>Clear desk entries</button>
         </div>
       </div>
     </section>
@@ -75,11 +87,15 @@
       <p class="intro">Paste or upload a CSV export. Each reason is sorted into the same problem list.</p>
       <div class="panel">
         <h2 id="h-import">Import a filing export</h2>
-        <p class="hint">Any column names work. A date and a reason are needed; a status column lets accepted filings count. <span id="modelLine">Keyword rules sort the rows here; the <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker#import">Hugging Face copy</a> adds Kev (AI).</span> <button type="button" class="linkish" id="csvDemo">Try a made-up Odyssey-style export</button> or <button type="button" class="linkish" id="csvDownload">download it</button>. <button type="button" class="linkish" id="connectLink">How it connects to Odyssey</button></p>
-        <label class="f">CSV text<textarea id="csvText" rows="12" spellcheck="false"></textarea></label>
+        <p class="hint">Any column names work. A date and a reason are needed; a status column lets accepted filings count. <span id="modelLine">Keyword rules sort the rows here; the <a href="https://huggingface.co/spaces/2imi9/filing-problem-tracker#import">Hugging Face copy</a> adds Kev (AI).</span> <button type="button" class="linkish" id="csvDemo">Try a made-up Odyssey-style export</button> or <button type="button" class="linkish" id="csvDownload">download it</button>. <button type="button" class="linkish" id="connectLink">Odyssey connection (planned)</button></p>
+        <div class="dropzone" id="csvDrop">
+          <label class="f">CSV text<textarea id="csvText" rows="12" spellcheck="false"></textarea></label>
+          <p class="hint drop-hint">Paste CSV text, upload a file, or drop a <code>.csv</code> file onto the box above.</p>
+        </div>
         <div class="actions">
           <button class="btn" type="button" id="csvSort">Sort into categories</button>
           <label class="btn secondary" for="csvFile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>Upload a CSV file<input type="file" id="csvFile" class="sr" accept=".csv,text/csv"></label>
+          <button class="btn secondary" type="button" id="csvStop" hidden>Stop AI sort</button>
           <span class="status" id="csvStatus" role="status"></span>
         </div>
         <p class="hint" id="privacyNote" hidden></p>
@@ -91,6 +107,7 @@
       </div>
       <div class="panel plain" id="previewPanel" hidden>
         <h2>Preview <small id="previewSummary"></small></h2>
+        <div class="seg" id="previewFilters" role="group" aria-label="Filter preview rows" hidden></div>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Preview of sorted rows">
           <table>
             <thead><tr><th>Date</th><th>County</th><th>Case type</th><th>Clerk's reason (personal details masked)</th><th>Sorted into</th></tr></thead>
@@ -100,17 +117,33 @@
         <p class="hint" id="previewCap" hidden><span id="previewCapText"></span> <button type="button" class="linkish" id="listMore" hidden></button></p>
         <div class="actions">
           <button class="btn" type="button" id="csvOnly">Show these rows on the dashboard</button>
+          <button class="btn secondary" type="button" id="csvCleanExport">Download cleaned &amp; sorted CSV</button>
         </div>
         <p class="hint">Rows marked "Needs review" keep that label until a clerk picks a problem. "Change" fixes any listed row by hand, and problems picked by hand stay when the rows are sorted again.</p>
       </div>
       <div class="panel plain" id="connect">
-        <h2 tabindex="-1">How it connects to Odyssey</h2>
+        <h2 tabindex="-1">Odyssey &amp; e-filing connection <small>planned</small></h2>
+        <p class="helps">Helps a court move from manual CSV exports to scheduled, privacy-scrubbed updates without touching Odyssey directly.</p>
+        <div class="odyssey-meta">
+          <div><div class="label-sm">Connection status</div><p>Not connected (prototype &mdash; requires Indiana court IT approval)</p></div>
+          <div><div class="label-sm">Fields read</div><p>County / Court, Case Type, Form, File Stamp Date &amp; Time, Review Status, Return Reason (scrubbed)</p></div>
+          <div><div class="label-sm">Excluded at query time</div><p>Party Name, Case Number, Phone, Email, Address, Date of Birth</p></div>
+        </div>
+        <div class="fields">
+          <label class="f">Scope<select id="odScope"></select></label>
+          <label class="f">Window<select id="odWindow"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last 12 months</option></select></label>
+          <label class="f">Planned schedule<input type="text" value="Nightly 2:00 am ET (disabled until connected)" readonly aria-readonly="true"></label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn secondary" id="odysseyPreview">Preview simulated Odyssey sync</button>
+          <span class="status" id="odysseyStatus" role="status"></span>
+        </div>
         <ol class="connect">
           <li><b>Today: a CSV export.</b> A clerk pulls a report of sent-back filings from Odyssey (case type, county, file-stamp date, return reason) and loads it here. Names, phone numbers, emails and case numbers are taken out first.</li>
-          <li><b>Next: the court data warehouse.</b> The Indiana Office of Innovation already pulls case data into a warehouse for dashboards. The tracker could read return reasons from there on a schedule.</li>
+          <li><b>Next: the court data warehouse.</b> The Indiana Office of Innovation already pulls case data into a warehouse for dashboards. The tracker could read scrubbed return reasons from there on a nightly schedule.</li>
           <li><b>Later: a live e-filing link.</b> Through the ECF 5.0 standard that Tyler's eFile follows, or, for protection orders, through the state's own protection order e-filing system.</li>
         </ol>
-        <p class="hint">Odyssey has no public API, so each step needs the court's approval. The court keeps control of its data.</p>
+        <p class="hint">Odyssey has no public API, so each step needs the court's approval and runs no external calls here. The court keeps control of its data.</p>
       </div>
     </section>
 
@@ -132,6 +165,7 @@
           <div class="filters">
             <label class="f">County<select id="fCounty"></select></label>
             <label class="f">Case type<select id="fCase"></select></label>
+            <label class="f">Problem<select id="fTag"></select></label>
             <label class="f">From<select id="fFrom"></select></label>
             <label class="f">To<select id="fTo"></select></label>
           </div>
@@ -142,10 +176,13 @@
               <button type="button" id="exCounties">County counts (CSV)</button>
               <button type="button" id="exAll">All filings, no filters (CSV)</button>
               <button type="button" id="exPrint">Print or save as PDF</button>
+              <button type="button" id="exLink">Copy shareable link</button>
               <p class="hint">No notes or names in any export.</p>
             </div>
           </details>
         </div>
+        <div class="active-filters" id="activeFilters" hidden></div>
+        <span class="sr" id="exStatus" role="status"></span>
       </div>
       <nav class="subtabs" role="tablist" aria-label="Kinds of data">
         <button type="button" role="tab" id="st-overview" aria-controls="tab-overview" aria-selected="true">Overview</button>
@@ -159,14 +196,20 @@
         <div class="panel plain" id="mapPanel">
           <h2 id="mapTitle" tabindex="-1">By county <small>click a county to filter</small></h2>
           <p class="helps">Helps you see which courts send back the most filings, and what goes wrong in each one.</p>
+          <div class="map-tools">
+            <div class="seg" id="mapBySeg" role="group" aria-label="Shade map by"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share sent back</button></div>
+            <label class="map-search"><span>Find county</span><input type="text" id="mapSearch" list="countyDatalist" placeholder="Jump to a county..." autocomplete="off"></label>
+            <datalist id="countyDatalist"></datalist>
+          </div>
           <div class="map-grid">
             <figure class="map">
               <svg id="inMap" viewBox="-6 -6 312 485" role="group" aria-label="Map of Indiana's 92 counties, shaded by filings sent back"></svg>
+              <p class="map-hover" id="mapHover" aria-live="off">Hover or focus a county to inspect it.</p>
               <figcaption class="legend" id="mapLegend"></figcaption>
             </figure>
             <div class="county-panel" id="countyPanel" aria-live="polite"></div>
           </div>
-          <p class="hint" id="mapHint">County lines from the US Census Bureau (public domain). The made-up sample covers 8 pilot counties; the other 84 have no data.</p>
+          <p class="hint" id="mapHint">County lines from the US Census Bureau (public domain). The made-up sample covers 83 of 92 counties; 9 have no data.</p>
         </div>
         <div class="kpis" id="kpis"></div>
         <div class="panel plain">
@@ -187,7 +230,7 @@
         <div class="grid-2">
           <div class="panel plain">
             <h2>Most common problems <small id="barsNote"></small></h2>
-            <p class="helps">Helps you see which mistakes happen most, across every form.</p>
+            <p class="helps">Helps you see which mistakes happen most, across every form. Click a problem to filter the dashboard.</p>
             <div class="seg" id="barsBy" role="group" aria-label="Show problems as"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share</button></div>
             <div class="bars" id="bars"></div>
           </div>
@@ -198,31 +241,78 @@
             <p class="hint">"Fixed at counter" means the clerk helped the filer fix it the same day.</p>
           </div>
         </div>
+        <div class="panel plain">
+          <h2>Outcomes by problem <small id="probOutNote"></small></h2>
+          <p class="helps">Helps you see which problems clerks can fix at the counter and which force filers to start over.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Outcomes by problem"><table id="probOutcomes"></table></div>
+        </div>
+        <div class="panel plain">
+          <h2>Problems that happen together <small id="cooccurNote"></small></h2>
+          <p class="helps">Helps you spot mistakes that cluster on the same filing so one form fix addresses both.</p>
+          <div class="bars" id="cooccur"></div>
+        </div>
       </div>
 
       <div class="tabpane" id="tab-counties" role="tabpanel" aria-labelledby="st-counties" hidden>
         <div class="panel plain">
           <h2>Problems by county <small id="heatNote">filings sent back with each problem</small></h2>
-          <p class="helps">Helps you compare courts side by side and find the one that differs. Click a county to see it on the map.</p>
-          <div class="seg" id="heatBy" role="group" aria-label="Show counties as"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share of the county</button></div>
+          <p class="helps">Helps you compare courts side by side and find the one that differs. Click a column header to sort, or click a county to see it on the map.</p>
+          <div class="county-tools">
+            <div class="seg" id="heatBy" role="group" aria-label="Show counties as"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share of the county</button></div>
+            <div class="county-filters">
+              <label class="f compact"><span>Find county</span><input type="text" id="countySearch" placeholder="Filter by name..." autocomplete="off"></label>
+              <label class="f compact" id="countyRegionWrap"><span>Region</span><select id="countyRegion"></select></label>
+              <label class="f compact" id="countyTierWrap"><span>Size</span><select id="countyTier"></select></label>
+            </div>
+          </div>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by county"><table id="heat"></table></div>
+          <div class="actions">
+            <button type="button" class="linkish" id="countyShowAll" hidden></button>
+            <span class="hint" id="heatCountNote"></span>
+          </div>
+        </div>
+        <div class="panel plain" id="countyComparePanel">
+          <h2>Compare counties side by side</h2>
+          <p class="helps">Helps you benchmark any two or three courts against each other and the statewide rate.</p>
+          <div class="fields cmp-selects">
+            <label class="f">County 1<select id="cmpC1"></select></label>
+            <label class="f">County 2<select id="cmpC2"></select></label>
+            <label class="f">County 3 (optional)<select id="cmpC3"></select></label>
+          </div>
+          <div class="cmp-grid" id="cmpGrid"></div>
         </div>
       </div>
 
       <div class="tabpane" id="tab-forms" role="tabpanel" aria-labelledby="st-forms" hidden>
         <div class="panel plain">
           <h2>Problems by form</h2>
-          <p class="helps">Helps you find the form to fix first: the one sent back most, and for what.</p>
+          <p class="helps">Helps you find the form to fix first: the one sent back most, and for what. Click a form name to see its full breakdown and top counties.</p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Problems by form"><table id="forms"></table></div>
         </div>
       </div>
 
       <div class="tabpane" id="tab-time" role="tabpanel" aria-labelledby="st-time" hidden>
+        <div class="panel plain" id="trendPanel">
+          <h2>Monthly filings sent back <small id="trendChartNote"></small></h2>
+          <p class="helps">Helps you follow the trend over time alongside recorded court changes.</p>
+          <div class="trend-tools">
+            <div class="seg" id="trendBy" role="group" aria-label="Show monthly trend as"><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share sent back</button></div>
+            <label class="f compact"><span>Break down by</span><select id="trendSeries"></select></label>
+          </div>
+          <div class="table-wrap" id="trendChartWrap"><svg id="trendChart" viewBox="0 0 760 240" width="100%" role="img" aria-label="Monthly filings sent back" style="min-width:520px; display:block"></svg></div>
+          <div class="legend" id="trendLegend"><span><i></i>Selected series</span><span><i class="dash"></i>Recorded court change</span></div>
+          <details class="trend-table-wrap">
+            <summary class="linkish">View monthly numbers as a table</summary>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Monthly numbers table"><table id="trendTable"></table></div>
+          </details>
+        </div>
         <div class="panel plain">
           <h2>When filings sent back were sent <small id="timeNote"></small></h2>
           <p class="helps">Helps you plan help-line hours and counter staff for the times filers struggle most.</p>
+          <div class="seg" id="timeBy" role="group" aria-label="Show time grid as" hidden><button type="button" data-v="n" aria-pressed="true">Number</button><button type="button" data-v="share" aria-pressed="false">Share sent back</button></div>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Filings sent back by day and time sent"><table id="times"></table></div>
           <p class="hint" id="timeHint"></p>
+          <p class="hint" id="afterHoursNote" hidden></p>
         </div>
         <div class="panel" id="evPanel">
           <h2>Before and after a change</h2>
@@ -231,6 +321,10 @@
             <label class="f">Change to check<select id="evSel"></select></label>
             <label class="f">Problem to follow<select id="evTag"></select></label>
           </div>
+          <div class="ev-tools">
+            <div class="seg" id="evBy" role="group" aria-label="Show before and after as" hidden><button type="button" data-v="n" aria-pressed="true">Count</button><button type="button" data-v="share" aria-pressed="false">Share of filings sent</button></div>
+            <label class="check-inline" id="evBenchWrap" hidden><input type="checkbox" id="evBench" checked> Compare with other counties</label>
+          </div>
           <details class="mark-change" id="markBox">
             <summary class="linkish">Mark your own change</summary>
             <form class="mark-form" id="markForm" novalidate>
@@ -238,6 +332,7 @@
               <label class="f">Date<input type="date" id="mkDate"></label>
               <label class="f">County<select id="mkCounty"></select></label>
               <label class="f">Case type<select id="mkCase"></select></label>
+              <label class="f">Form (optional)<select id="mkForm"></select></label>
               <label class="f">Problem to follow<select id="mkTag"></select></label>
               <div class="mark-acts"><button type="submit" class="btn secondary">Add change</button><p class="hint" id="mkMsg" aria-live="polite">Kept in this browser only. No names or case numbers.</p></div>
             </form>
@@ -246,15 +341,15 @@
           <button type="button" class="linkish" id="evRemove" hidden>Remove this change</button>
           <div class="compare" id="evCompare"></div>
           <div class="table-wrap" id="evChartWrap"><svg id="evChart" viewBox="0 0 760 240" width="100%" role="img" aria-label="Monthly count before and after the change" style="min-width:520px; display:block"></svg></div>
-          <div class="legend" id="evLegend"><span><i></i>Filings sent back for this problem, per month</span><span><i class="dash"></i>Date of the change</span></div>
-          <p class="hint">These are counts. A real version would divide by all filings of that form, so busy months do not look worse than they are.</p>
+          <div class="legend" id="evLegend"><span><i></i>Selected scope</span><span id="evLegendBench" hidden><i class="bench"></i>Other counties (same case type &amp; problem)</span><span><i class="dash"></i>Date of the change</span></div>
+          <p class="hint" id="evFoot">Counts per month. Switch to "Share of filings sent" when accepted filings are known so busy months do not look worse than they are.</p>
         </div>
       </div>
     </section>
 
   </div>
 </main>
-<footer><div class="wrap">Student prototype for CS4535 AI for Impact, Team 1. Not affiliated with the Indiana courts. Counties are real; every number and entry is made up, unless you load your own export on Import. This tool does not give legal advice. <span id="aiNote">AI use: none on this copy. Suggestions on the Tag tab and sorting on Import come from keyword rules, and every number is counted by code. The AI model, Kev-0.8B, runs only on the Hugging Face copy.</span> Upload icon by Lucide.</div></footer>
+<footer><div class="wrap">Student prototype for CS4535 AI for Impact, Team 1. Not affiliated with the Indiana courts. Counties are real; every number and entry is made up, unless you load your own export on Import. This tool does not give legal advice. <span id="aiNote">AI use: none on this copy. Suggestions on the Tag tab and sorting on Import come from keyword rules, and every number is counted by code. The AI model, Kev-0.8B, runs only on the Hugging Face copy. The dashboard's chat panel is a preview where code writes answers from the counts.</span> Upload icon by Lucide.</div></footer>
 
 <script>
 (function () {
