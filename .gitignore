@@ -51,3 +51,7 @@ next-env.d.ts
 .kev/
 __pycache__/
 space-build/
+
+# tesseract.js decompresses eng.traineddata.gz (committed) into this plain file on first use, as its own
+# local perf cache. Regenerated automatically; never needs to be committed alongside the .gz it came from.
+/.cache/tesseract/eng.traineddata
