@@ -68,6 +68,6 @@ The project follows [GitHub Spec Kit](https://github.com/github/spec-kit).
 - [Plan](specs/001-filing-problem-tracker/plan.md): architecture, stack and security model.
 - [Research](specs/001-filing-problem-tracker/research.md): decisions, credits and licences of third-party material.
 - [Data model](specs/001-filing-problem-tracker/data-model.md): tables and access rules.
-- [Quickstart](specs/001-filing-problem-tracker/quickstart.md): run, settings, checks and deploy.
+- [Quickstart](specs/001-filing-problem-tracker/quickstart.md): run, settings, checks, deploy and how to go back to a release.
 - Contracts: [HTTP API](specs/001-filing-problem-tracker/contracts/http-api.md), [AI](specs/001-filing-problem-tracker/contracts/ai.md), [pages and design tokens](specs/001-filing-problem-tracker/contracts/ui.md).
 - [Tasks](specs/001-filing-problem-tracker/tasks.md): build steps.
