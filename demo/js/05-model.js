@@ -5,8 +5,8 @@
   var ON_THIS_COMPUTER = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   var MODEL_HOST = ON_THIS_COMPUTER || /\.hf\.space$/.test(location.hostname);
   var MODEL_PLACE = ON_THIS_COMPUTER ? "on this computer" : "in this Space";
-  // The Hugging Face copy shows the original proposal, including a preview of the dashboard summary.
-  var PROPOSAL = /\.hf\.space$/.test(location.hostname);
+  // The dashboard summary and chat panel preview is available everywhere; code computes every answer from the counts.
+  var PROPOSAL = true;
   var MODEL_SHORT, MODEL_NAME, MODEL_FULL, MODEL_ID, MIN_CONFIDENCE, HIGH_CONFIDENCE, MEDIUM_CONFIDENCE;
   // The server says which model it runs in GET /v1/version, e.g. { "model": "jaredpalmer/kev-0.8b@v1.0" }.
   function nameModel(id) {

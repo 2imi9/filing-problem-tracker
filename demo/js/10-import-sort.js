@@ -1,7 +1,9 @@
-  // ---------- Import: sort the rows (rules first, then the model) ----------
+  // ---------- Import: sort the rows (rules first, then deduplicated Kev model, drag/drop, clean CSV export) ----------
   function sortCSV(keepMap) {
     var run = ++sortRun;
     sorting = false;
+    previewFilter = "all";
+    $("csvStop").hidden = true;
     var rows = parseCSV($("csvText").value);
     $("csvStatus").className = "status";
     function fail(msg) { $("csvStatus").className = "status err"; $("csvStatus").textContent = msg; $("previewPanel").hidden = true; pending = []; pendingAccepted = []; $("privacyNote").hidden = true; }
@@ -24,7 +26,7 @@
     });
     var removed = 0;
     var known = [];
-    function clean(text) { var out = scrubImport(text, known); removed += out.n; return out.text; }
+    function clean(text) { var out = scrubImport(text, known); removed += out.n; return out; }
     var hadFix = Object.keys(lastFixed), copies = {};
     pending = []; pendingAccepted = []; pendingSkipped = 0; pendingUndecided = 0; editing = null;
     var hasStatus = colMap.status != null;
@@ -33,25 +35,20 @@
       if (!when) { pendingSkipped++; return; }
       // The rules read the reason as written, here in the browser; only the cleaned text is kept, shown or sent to the model.
       known = personal.map(function (i) { return String(r[i] || "").trim(); }).filter(function (v) { return v.length > 2; });
-      var raw = cell(r, "reason"), reason = clean(raw);
+      var raw = cell(r, "reason"), outR = clean(raw), reason = outR.text;
       var outcome = hasStatus ? toOutcome(cell(r, "status"), raw) : "Rejected";
       if (!outcome) { pendingUndecided++; return; }
-      // known: the status is known, so the row counts in shares of filings sent. Without a status column only
-      // sent-back filings are in the file, and counting them alone would make every share 100%.
-      var rec = { date: when.date, time: (colMap.time != null && parseTime(cell(r, "time"))) || when.time, county: matchCounty(cell(r, "county")) || "Not given", caseType: matchCase(cell(r, "caseType")) || "Not given", form: clean(cell(r, "form")), reason: reason, outcome: outcome, source: "import", known: hasStatus };
+      var formOut = clean(cell(r, "form"));
+      var rec = { date: when.date, time: (colMap.time != null && parseTime(cell(r, "time"))) || when.time, county: matchCounty(cell(r, "county")) || "Not given", caseType: matchCase(cell(r, "caseType")) || "Not given", form: formOut.text, reason: reason, masked: outR.n > 0, outcome: outcome, source: "import", known: hasStatus };
       if (outcome === ACCEPTED) { rec.tags = []; pendingAccepted.push(rec); return; }
       var found = classifyWhy(raw), tags = found.map(function (o) { return o.tag; });
       rec.tags = tags.length ? tags : [NEEDS_REVIEW];
       // The quote comes from the cleaned text; a problem the cleaned text no longer shows gets no quote.
       var cleanWhy = {}; classifyWhy(reason).forEach(function (o) { cleanWhy[o.tag] = o.why; });
       rec.why = found.map(function (o) { return cleanWhy[o.tag] || "the note said so before names were taken out"; });
-      // The two columns every file has, so matching an optional column again keeps picks. The reason as written is
-      // kept only as a hash, so picks stay on their own row even when two cleaned reasons read the same.
       var says = rec.date + "\u0000" + hashText(raw);
       copies[says] = (copies[says] || 0) + 1;
       rec.src = says + "\u0000" + copies[says]; rec.row = pending.length;
-      // review: the rules left it for review. Such rows past the first PREVIEW_MAX are listed a page at a time,
-      // also once the model or a clerk has sorted them, so every pick can be checked and changed.
       rec.review = rec.tags[0] === NEEDS_REVIEW;
       var fix = handFix[fixKey(rec)];
       if (fix) { rec.tags = fix.slice(); rec.why = null; rec.sortedBy = "clerk"; if (rec.row >= PREVIEW_MAX) rec.keep = true; }
@@ -62,7 +59,6 @@
       (removed ? removed.toLocaleString() + (removed === 1 ? " name, contact detail or case number was" : " names, contact details or case numbers were") + " taken out of the reasons. " : "No names or contact details were found in the reasons. ") +
       "Rules can miss a name, so check before sharing.";
     $("privacyNote").hidden = false;
-    // Say what happened to the problems picked by hand, so sorting again never drops them without a word.
     var now = {}; pending.forEach(function (p) { if (p.sortedBy === "clerk") now[fixKey(p)] = true; });
     lastFixed = now;
     var kept = Object.keys(now).length, lost = hadFix.filter(function (k) { return !now[k]; }).length;
@@ -70,7 +66,7 @@
       (lost ? lost + (lost === 1 ? " row picked by hand no longer matches a row here, so its pick is not used. " : " rows picked by hand no longer match rows here, so their picks are not used. ") : "");
     listMore();
     renderPreview();
-    // Rules first. Rows the rules could not sort go to the model, one at a time, if it is running.
+    // Rules first. Rows the rules could not sort go to the model (deduplicated by cleaned reason + context), if running.
     var left = pending.filter(function (p) { return p.reason && p.tags[0] === NEEDS_REVIEW; });
     if (!left.length) { previewReady(fixNote); return; }
     sorting = true;
@@ -78,50 +74,83 @@
     modelAvailable().then(function (ok) {
       if (run !== sortRun) return;
       if (!ok) { sorting = false; previewReady(fixNote); return; }
-      $("csvStatus").textContent = fixNote + "Sorting " + left.length + (left.length === 1 ? " leftover row" : " leftover rows") + " with " + MODEL_NAME + "...";
-      var i = 0;
-      // Each row was redrawn as it changed, so only the summary is redrawn here.
-      function done(note) { if (run !== sortRun) return; sorting = false; renderPreviewSummary(); previewReady(fixNote + note); }
+      var groups = {}, order = [];
+      left.forEach(function (p) {
+        if (p.sortedBy === "clerk" || p.tags[0] !== NEEDS_REVIEW) return;
+        var ct = caseNames.indexOf(p.caseType) >= 0 ? p.caseType : "", fm = caseNames.some(function (c) { return CASES[c].indexOf(p.form) >= 0; }) ? p.form : "";
+        var gk = ct + "\u0000" + fm + "\u0000" + p.reason;
+        if (!groups[gk]) { groups[gk] = { ct: ct, fm: fm, reason: p.reason, rows: [] }; order.push(gk); }
+        groups[gk].rows.push(p);
+      });
+      if (!order.length) { sorting = false; previewReady(fixNote); return; }
+      $("csvStop").hidden = false;
+      var gi = 0;
+      function done(note) { if (run !== sortRun) return; sorting = false; $("csvStop").hidden = true; renderPreviewSummary(); previewReady(fixNote + note); }
       (function next() {
         if (run !== sortRun) return;
-        if (i >= left.length) {
-          // Every leftover row is in exactly one of these, so the numbers add up.
+        if (gi >= order.length) {
           var byKev = left.filter(function (p) { return p.sortedBy === "model"; }).length;
           var byHand = left.filter(function (p) { return p.sortedBy === "clerk"; }).length;
           var still = left.length - byKev - byHand;
-          done("Of " + left.length + (left.length === 1 ? " leftover row, " : " leftover rows, ") + MODEL_NAME + " sorted " + byKev +
+          done("Of " + left.length + (left.length === 1 ? " leftover row (" : " leftover rows (") + order.length + " unique), " + MODEL_NAME + " sorted " + byKev +
             (byHand ? ", " + byHand + " fixed by hand" : "") + " and " + still + (still === 1 ? " still needs" : " still need") + " review. ");
           return;
         }
-        var p = left[i++];
-        // Skip a row a clerk already tagged by hand, or is picking problems for right now.
-        if (p.sortedBy === "clerk" || p.tags[0] !== NEEDS_REVIEW || (editing && editing.p === p) || rowHasFocus(p)) { next(); return; }
-        p.asking = true; renderRow(p);
-        // Only the cleaned reason and a case type or form from our own lists go to the model, never other free text.
-        var ct = caseNames.indexOf(p.caseType) >= 0 ? p.caseType : "", fm = caseNames.some(function (c) { return CASES[c].indexOf(p.form) >= 0; }) ? p.form : "";
-        p.sentToModel = true;
-        askModel(ct, fm, p.reason).then(function (ans) {
+        var g = groups[order[gi++]];
+        var todo = g.rows.filter(function (p) { return p.sortedBy !== "clerk" && p.tags[0] === NEEDS_REVIEW && !(editing && editing.p === p); });
+        if (!todo.length) { next(); return; }
+        $("csvStatus").textContent = fixNote + "Sorting unique reason " + gi + " of " + order.length + " (" + left.length + " leftover rows) with " + MODEL_NAME + "...";
+        todo.forEach(function (p) { p.asking = true; p.sentToModel = true; renderRow(p); });
+        askModel(g.ct, g.fm, g.reason).then(function (ans) {
           if (run !== sortRun) return;
-          p.asking = false;
-          if (p.sortedBy !== "clerk") {
-            // No answer (the server turned the note down) counts as not sure, and the sort goes on.
-            if (ans && ans.tag) { p.tags = [ans.tag]; p.why = ans.why; p.confidence = ans.confidence; p.sortedBy = "model"; } else p.sortedBy = "unsure";
-          }
-          renderRow(p);
+          todo.forEach(function (p) {
+            p.asking = false;
+            if (p.sortedBy !== "clerk" && !(editing && editing.p === p)) {
+              if (ans && ans.tag) { p.tags = [ans.tag]; p.why = ans.why; p.confidence = ans.confidence; p.sortedBy = "model"; }
+              else p.sortedBy = "unsure";
+            }
+            renderRow(p);
+          });
           next();
-        }, function () { if (run !== sortRun) return; p.asking = false; renderRow(p); showModel(false); done(MODEL_NAME + " stopped answering. "); });
+        }, function () {
+          if (run !== sortRun) return;
+          todo.forEach(function (p) { p.asking = false; renderRow(p); });
+          showModel(false);
+          done(MODEL_NAME + " stopped answering. ");
+        });
       })();
     });
   }
   $("csvSort").addEventListener("click", function () { sortCSV(true); });
+  $("csvStop").addEventListener("click", function () {
+    if (!sorting) return;
+    sortRun++;
+    sorting = false;
+    pending.forEach(function (p) { p.asking = false; });
+    renderPreview();
+    previewReady("AI sort stopped. ");
+  });
   $("csvText").addEventListener("input", function () { pendingName = ""; });
-  $("csvFile").addEventListener("change", function (e) {
-    var f = e.target.files && e.target.files[0]; if (!f) return;
+  function loadCsvFile(f) {
+    if (!f) return;
     var r = new FileReader();
-    r.onload = function () { $("csvText").value = String(r.result).replace(/^﻿/, ""); pendingName = f.name; sortCSV(); };
+    r.onload = function () { $("csvText").value = String(r.result).replace(/^\ufeff/, ""); pendingName = f.name; sortCSV(); };
     r.readAsText(f);
+  }
+  $("csvFile").addEventListener("change", function (e) {
+    loadCsvFile(e.target.files && e.target.files[0]);
     e.target.value = "";
   });
+  (function initDropzone() {
+    var dz = $("csvDrop"); if (!dz) return;
+    dz.addEventListener("dragover", function (e) { e.preventDefault(); dz.classList.add("over"); });
+    dz.addEventListener("dragleave", function (e) { if (!dz.contains(e.relatedTarget)) dz.classList.remove("over"); });
+    dz.addEventListener("drop", function (e) {
+      e.preventDefault(); dz.classList.remove("over");
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadCsvFile(f);
+    });
+  })();
   $("csvDemo").addEventListener("click", function () { $("csvText").value = demoExport(); pendingName = "the made-up Odyssey-style export"; sortCSV(); });
   $("csvOnly").addEventListener("click", function () {
     var rows = pending.concat(pendingAccepted);
@@ -136,4 +165,10 @@
     location.hash = "#dashboard";
     setTimeout(function () { var t = $("dataText"); if (t) t.focus({ preventScroll: true }); }, 0);
   });
-
+  $("csvCleanExport").addEventListener("click", function () {
+    var rows = pending.concat(pendingAccepted);
+    if (!rows.length) return;
+    download("cleaned-sorted-filings.csv", [["date", "time", "county", "case_type", "form", "problems", "outcome", "scrubbed_reason", "sorted_by"]].concat(rows.map(function (r) {
+      return [r.date, r.time || "", r.county, r.caseType, r.form, r.tags.join("; "), r.outcome, r.reason || "", r.outcome === ACCEPTED ? "accepted" : (r.sortedBy || "rules")];
+    })));
+  });

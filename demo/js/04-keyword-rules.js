@@ -8,7 +8,7 @@
     [new RegExp(ONE_INCIDENT.source + "|\\brepeated\\b|\\bcourse of conduct\\b|\\bpattern\\b|more than (once|one)", "i"), REPEATED],
     [/\b(needs?|missing|lacks?)\b.*\b(date|dates|detail|details|description|incident|amount|facts)\b/i, "Missing required details"],
     [/\bfee\b|waiver|\bpaid\b|payment/i, "Missing fee or fee waiver"],
-    [/\bcit(e|es|ed|ation)\b|case that does not exist|statute|fake/i, "Citation not found or wrong"],
+    [/\bcit(e|es|ed|ing|ation)\b|case that does not exist|statute|fake/i, "Citation not found or wrong"],
     [/\baddress\b|service/i, "Missing addresses for service"],
     [/notar|verif|sworn|affirm/i, "Not verified or notarized"],
     [/\bpages?\b.*\b(missing|blank)\b|\b(missing|blank)\b.*\bpages?\b|scan|unreadable|illegible/i, "Pages missing or unreadable"]
@@ -32,18 +32,47 @@
   }
 
   // Takes out what looks like a name, case number, phone or email before a note is saved or sent anywhere.
-  var KEEP_WORDS = ("I Indiana County Court Clerk Judge Petitioner Respondent Filer Plaintiff Defendant Odyssey AI OpenJev The This It Missing Wrong Citation Not Pages Protective Order Petition Small Claims Notice Form Eviction Family Name Change Tenant Answer " + COUNTIES.join(" ") + " St Joseph " +
-    MONTHS.join(" ") + " January February March April June July August September October November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday").split(/\s+/);
+  // Keep only non-surname Indiana places here; surname counties (Johnson, Brown, Clark, White, Scott, etc.)
+  // are protected below only when paired with County, Court, Superior, Circuit, Probate or Township.
+  var NON_SURNAME_PLACES = "Tippecanoe Vanderburgh Kosciusko Bartholomew Elkhart LaPorte LaGrange DeKalb Steuben Vermillion Warrick Delaware Marion Monroe Hamilton Lake";
+  var KEEP_WORDS = ("I Indiana County Court Clerk Judge Petitioner Respondent Filer Plaintiff Defendant Odyssey AI OpenJev Kev The This It Missing Wrong Citation Not Pages Protective Order Petition Small Claims Notice Form Eviction Family Name Change Tenant Answer Superior Circuit Probate Township " +
+    NON_SURNAME_PLACES + " " + MONTHS.join(" ") + " January February March April June July August September October November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday").split(/\s+/);
+  var COUNTY_PLACE_RE = null;
+  function countyPlacePattern() {
+    if (COUNTY_PLACE_RE) return COUNTY_PLACE_RE;
+    var names = typeof IN_COUNTIES !== "undefined" ? IN_COUNTIES.map(function (c) { return c[0]; }) : COUNTIES.slice();
+    var alts = [];
+    names.forEach(function (name) {
+      var esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      alts.push(esc);
+      if (name === "St. Joseph") alts.push("St\\.?\\s+Joseph", "Saint\\s+Joseph");
+      else if (name === "LaPorte") alts.push("La\\s+Porte");
+      else if (name === "LaGrange") alts.push("La\\s+Grange");
+      else if (name === "DeKalb") alts.push("De\\s+Kalb");
+    });
+    alts.sort(function (a, b) { return b.length - a.length; });
+    COUNTY_PLACE_RE = new RegExp("\\b(?:" + alts.join("|") + ")\\s+(?:County|Court|Superior|Circuit|Probate|Township)\\b", "g");
+    return COUNTY_PLACE_RE;
+  }
   function scrub(text) {
     var gone = { name: 0, "case number": 0, "contact detail": 0 };
     function cut(kind, label) { return function () { gone[kind]++; return "[" + label + "]"; }; }
-    var t = String(text)
+    var t = String(text).replace(/\u0001/g, "")
       .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, cut("contact detail", "email"))
       .replace(/(\+?1[-. ]?)?\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/g, cut("contact detail", "phone"))
       .replace(/\b(case|cause)\s*(no\.?|number|#)\s*:?\s*\S*\d\S*/gi, cut("case number", "case number"))
       .replace(/\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])\w+(-\w+)+\b/g, cut("case number", "case number"))
       .replace(/#?\b\d{5,}\b/g, cut("case number", "number"))
-      .replace(/\b(Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+[A-Z][\w'-]*(\s+[A-Z][\w'-]*)?/g, cut("name", "name"))
+      .replace(/\b(Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+[A-Z][\w'-]*(\s+[A-Z][\w'-]*)?/g, cut("name", "name"));
+    // Protect Indiana county names paired with court/county nouns so "lives in Johnson County" stays intact
+    // while "called John Johnson" or "spoke with White" is still redacted.
+    var savedPlaces = [];
+    t = t.replace(countyPlacePattern(), function (match) {
+      var tok = "\u0001CP" + savedPlaces.length + "\u0001";
+      savedPlaces.push(match);
+      return tok;
+    });
+    t = t
       .replace(/\b([A-Z][a-z'-]+)\s+([A-Z][a-z'-]+)\b/g, function (both, a, b) {
         if (KEEP_WORDS.indexOf(a) >= 0 || KEEP_WORDS.indexOf(b) >= 0) return both;
         gone.name++; return "[name]";
@@ -52,8 +81,8 @@
         // A capital at the start of a sentence is not a name; one in the middle of a sentence may be.
         if (/(^|[.!?;:]|\s-)\s*$/.test(all.slice(0, at)) || KEEP_WORDS.indexOf(word) >= 0) return word;
         gone.name++; return "[name]";
-      });
+      })
+      .replace(/\u0001CP(\d+)\u0001/g, function (_, idx) { return savedPlaces[+idx] || ""; });
     var said = Object.keys(gone).filter(function (k) { return gone[k]; }).map(function (k) { return gone[k] + " " + k + (gone[k] > 1 ? "s" : ""); });
     return { text: t, removed: said.join(", ") };
   }
-

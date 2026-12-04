@@ -50,6 +50,11 @@ nav.tabs a:focus-visible { outline-offset: -3px; }
 
 /* Header: navy band with the ASCII courthouse, then the three steps */
 .tabbar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.tabbar-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+nav.tabs { flex: 1 1 auto; min-width: 0; }
+.theme-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; justify-content: center; padding: 6px 12px; font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; white-space: nowrap; transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease; }
+.theme-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 520px) { .theme-btn { padding: 8px 10px; } .theme-lbl { display: none; } }
 html { scroll-padding-top: 68px; }
 .hero { position: relative; background: #172554; color: #ffffff; overflow: hidden; isolation: isolate; }
 .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; z-index: -2; }
@@ -100,6 +105,12 @@ textarea { font-family: var(--font-data); font-size: 0.82rem; line-height: 1.55;
 .chip:not([aria-pressed="true"]):hover { border-color: var(--accent); }
 .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .chip[aria-pressed="true"]::before { background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; border: 0; border-radius: 0; }
+.chip kbd { font-family: var(--font-data); font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; line-height: 1.4; margin-left: 2px; }
+.tags-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.check-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--muted); cursor: pointer; min-height: 36px; }
+.check-inline input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+.pii-warn { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); color: var(--ink); border-radius: 4px; padding: 10px 14px; font-size: 0.88rem; display: grid; gap: 6px; margin-top: -10px; }
+.pii-warn strong { color: var(--warn); }
 /* One answer only, so these read as radio buttons. */
 .outcomes .chip::before { border-radius: 50%; }
 .outcomes .chip[aria-pressed="true"]::before { -webkit-mask: none; mask: none; border: 5px solid var(--accent); border-radius: 50%; background: var(--surface); }
@@ -216,7 +227,7 @@ svg text { fill: var(--muted); font-family: var(--font-data); font-size: 11px; }
 #inMap path.pilot:focus { outline: none; }
 #inMap path.sel { stroke: var(--cta); stroke-width: 2.4; }
 #inMap path.hover-line { fill: none; stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
-#inMap text { fill: var(--surface); font-size: 7.5px; font-weight: 500; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+#inMap text { fill: var(--surface); font-size: 6.2px; font-weight: 500; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 #inMap text.dark { fill: var(--ink); }
 .legend i.box.none { background: var(--quiet); }
 .linkish { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -331,7 +342,7 @@ td.mid { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 /* On a wide screen the filters stay under the tabs while the dashboard scrolls. On a phone they would take too much of the screen. */
 @media (min-width: 821px) and (min-height: 750px) {
   html:has(#view-dashboard:not([hidden])) { scroll-padding-top: 164px; }  /* tabs plus the held filters, so focus never lands under them */
-  .filter-row .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* one row, so the bar keeps its height */
+  .filter-row .filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }  /* one row, so the bar keeps its height */
   #filterBar { position: sticky; top: 53px; z-index: 4; background: var(--bg); margin: -12px -8px; padding: 12px 8px; }
   #filterBar.stuck { box-shadow: 0 1px 0 var(--line); }
 }
@@ -344,12 +355,12 @@ td.mid { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .county-panel .trend rect { fill: var(--accent); }
 .county-panel .actions { gap: 8px; }
 @media print {
-  header.top, .tabbar, footer, .skip, button, #view-log, #view-import, .menu, .chat, .fixbox, .subtabs, .seg, .mark-change { display: none !important; }
+  header.top, .tabbar, footer, .skip, button, #view-log, #view-import, .menu, .chat, .chat-fab, .fixbox, .subtabs, .seg, .mark-change, .map-tools, .county-tools, .trend-tools, .ev-tools, .active-filters, .cmp-selects { display: none !important; }
   .tabpane[hidden] { display: grid !important; }  /* paper gets every tab */
   body { background: #fff; } main .wrap { padding-block: 0; }
   .panel { break-inside: avoid; }
   #filterBar { position: static; background: none; box-shadow: none !important; }
-  #heat td button { display: inline !important; text-decoration: none; }  /* county names are buttons on screen, plain text on paper */
+  #heat td button, #forms td button { display: inline !important; text-decoration: none; }  /* county and form names are buttons on screen, plain text on paper */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 footer { border-top: 1px solid var(--line); background: var(--surface); }
@@ -377,3 +388,59 @@ footer .wrap { text-wrap: balance; padding-block: 28px 40px; color: var(--muted)
   background-size: 8px 8px, 8px 8px, 12px 12px, 12px 12px; background-position: 0 0, 4px 4px, 0 0, 6px 6px; }
 @media (prefers-reduced-motion: no-preference) { .mosaic { animation: mosaic-flow 7s ease-in-out infinite alternate; } }
 @keyframes mosaic-flow { to { background-position: 16px 0, 20px 4px, -24px 6px, -18px 12px; } }
+
+
+/* Import dropzone, Odyssey planned integration & preview filters */
+.dropzone { display: grid; gap: 6px; }
+.dropzone.over textarea { border-color: var(--accent); background: var(--accent-soft); }
+.drop-hint { margin-top: 2px; }
+.odyssey-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.odyssey-meta p { margin: 4px 0 0; font-size: 0.92rem; }
+.bulk-fix { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--ink); cursor: pointer; }
+.bulk-fix input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; }
+.recent .act-link { font-size: 0.82rem; margin-left: 8px; min-height: 24px; }
+.status a, .status button.linkish { font-size: inherit; margin-left: 8px; min-height: 24px; }
+
+/* Active filter chips & interactive map/analytics controls */
+.active-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; }
+.filter-chip { font: inherit; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.filter-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+.filter-chip .x { font-weight: 700; color: var(--muted); }
+.map-tools, .county-tools, .trend-tools, .ev-tools { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+.map-search { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.map-search input { width: 190px; min-height: 36px; padding: 6px 10px; font-size: 0.92rem; }
+.map-hover { margin: 0; font-family: var(--font-data); font-size: 0.8rem; color: var(--muted); min-height: 1.4em; }
+.bench-line { margin: 2px 0 0; font-size: 0.88rem; color: var(--ink); }
+.bar-row.clickable { width: 100%; background: none; border: 1px solid transparent; border-radius: 4px; padding: 5px 8px; margin: -5px -8px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.bar-row.clickable:hover { background: var(--quiet); }
+.bar-row.clickable[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.bar-row.clickable[aria-pressed="true"] .bar-label { font-weight: 700; color: var(--accent); }
+.bar-row.co-row { grid-template-columns: minmax(180px, 340px) minmax(0, 1fr) 88px; }
+@media (max-width: 560px) { .bar-row.co-row { grid-template-columns: minmax(0, 1fr) 76px; } .bar-row.co-row .bar-track { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Stacked outcomes bar, county filtering, sorting, comparison cards & form drill-down */
+.stack-bar { display: flex; height: 14px; width: 100%; min-width: 140px; border-radius: 2px; overflow: hidden; background: var(--quiet); }
+.stack-r { background: var(--bad); }
+.stack-f { background: var(--cta); }
+.stack-a { background: var(--good); }
+.county-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label.f.compact { gap: 4px; }
+label.f.compact input, label.f.compact select { min-height: 36px; padding: 6px 10px; font-size: 0.9rem; width: auto; min-width: 145px; }
+th button.sort-btn { font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; font-weight: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-align: inherit; }
+th button.sort-btn:hover, th[aria-sort="ascending"] button.sort-btn, th[aria-sort="descending"] button.sort-btn { color: var(--accent); }
+tr.bench-row td { background: var(--quiet); font-weight: 700; border-bottom: 1.5px solid var(--ink); }
+.cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.cmp-card { border: 1px solid var(--line); border-radius: 4px; padding: 16px; display: grid; gap: 10px; background: var(--surface); align-content: start; }
+.cmp-card h3 { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; margin: 0; }
+.cmp-card .big { font-family: var(--font-data); font-size: 1.85rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cmp-card svg { width: 100%; height: 48px; display: block; }
+.cmp-card .cmp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; }
+tr.form-detail td { background: var(--bg); padding: 18px 16px; }
+.form-drill { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 720px) { .form-drill { grid-template-columns: minmax(0, 1fr); } }
+.form-drill ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.trend-table-wrap > summary { list-style: none; width: fit-content; min-height: 36px; display: flex; align-items: center; cursor: pointer; }
+.trend-table-wrap > summary::-webkit-details-marker { display: none; }
+.legend i.bench { background: none; border-top: 2px dashed var(--muted); height: 0; }
+.insights .ins-acts { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.insights .ins-acts .linkish { font-size: 0.88rem; min-height: 28px; }
