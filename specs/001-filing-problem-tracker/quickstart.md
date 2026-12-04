@@ -105,3 +105,19 @@ sh scripts/build-space.sh   # collects six files into space-build/
 ```
 
 Create a Space with the Docker SDK and upload the six files. The first build installs Kev and downloads the model. `.github/workflows/space-check.yml` builds the same container on every pull request that changes it and asks Kev about a set of made-up notes. After that, `.github/workflows/space.yml` uploads the files again on every merge to `main` that changes them, once the repository has a secret named `HF_TOKEN` (a Hugging Face token with write access to the Space). Without the secret it does nothing.
+
+## Go back to a release
+
+Each checkpoint is a release on the [Releases page](https://github.com/2imi9/filing-problem-tracker/releases). `v1.0` is the first, from December 3, 2026.
+
+- **Restore the Space only.** On GitHub, open Actions, choose "Update Hugging Face Space", click "Run workflow", open "Use workflow from", switch to the Tags tab, pick the tag (for example `v1.0`) and run it. From a terminal, `gh workflow run space.yml --ref v1.0` does the same. The Space goes back to that version and `main` is untouched. The next merge to `main` that changes the demo replaces it again.
+- **Restore `main`.** Undo the change that broke it: open its pull request and click "Revert", then merge the pull request GitHub creates. To go back several changes at once, run this and open a pull request from the new branch:
+
+  ```bash
+  git checkout -b restore-v1.0 origin/main
+  git restore --source v1.0 --staged --worktree -- .
+  git commit -m "Restore v1.0"
+  git push -u origin restore-v1.0
+  ```
+
+Do not force-push `main`. A restore is a new commit, so nothing is lost.
