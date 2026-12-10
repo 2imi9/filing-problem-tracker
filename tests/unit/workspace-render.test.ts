@@ -342,7 +342,7 @@ describe("workspace components", () => {
       { id: "example-county-comparison", name: "County comparison", panels: [spec(DRAFTS.heat), spec(DRAFTS.forms)], example: true },
     ];
     const html = renderToStaticMarkup(
-      createElement(FolderRail, { folders, ready: true, loadError: null, openCount: 2, onOpen: noop, onSave: ok, onRename: ok, onDelete: ok }),
+      createElement(FolderRail, { folders, events: [], ready: true, loadError: null, openCount: 2, onOpen: noop, onSave: ok, onRename: ok, onDelete: ok }),
     );
     expect(html).toMatch(/<section[^>]* aria-labelledby=/);
     expect(text(html)).toContain("Save current as folder");
@@ -354,10 +354,24 @@ describe("workspace components", () => {
     expect(text(html)).toContain("2 panels, example");
   });
 
+  it("each folder carries a tooltip that lists its panels' settings and is tied to the open button", async () => {
+    const { FolderRail } = await import("@/components/workspace/FolderRail");
+    const filtered = spec({ type: "kpi", params: { county: "Marion", tag: "Missing signature" } });
+    const folders = [{ id: "f1", name: "Marion review", panels: [filtered, spec(DRAFTS.kpi)], example: false }];
+    const html = renderToStaticMarkup(
+      createElement(FolderRail, { folders, events: [], ready: true, loadError: null, openCount: 1, onOpen: noop, onSave: ok, onRename: ok, onDelete: ok }),
+    );
+    const tip = html.match(/<div id="([^"]+)" role="tooltip"[^>]*>(.*?)<\/div>/);
+    expect(tip).not.toBeNull();
+    expect(html).toContain(`aria-describedby="${tip![1]}"`);
+    expect(text(tip![2])).toContain("Marion County");
+    expect(text(tip![2])).toContain("No filters");
+  });
+
   it("the folder rail cannot save an empty workspace", async () => {
     const { FolderRail } = await import("@/components/workspace/FolderRail");
     const html = renderToStaticMarkup(
-      createElement(FolderRail, { folders: [], ready: true, loadError: null, openCount: 0, onOpen: noop, onSave: ok, onRename: ok, onDelete: ok }),
+      createElement(FolderRail, { folders: [], events: [], ready: true, loadError: null, openCount: 0, onOpen: noop, onSave: ok, onRename: ok, onDelete: ok }),
     );
     expect(html).toMatch(/<button[^>]* disabled=""[^>]*>(<svg.*?<\/svg>)?<span>Save current as folder/);
     expect(text(html)).toContain("Open a panel first");

@@ -4,11 +4,15 @@ import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Alert, Button, ConfirmDialog, Icon, IconButton, Spinner, TextInput, useFocusAfterUpdate } from "@/components/ui";
 import { FOLDER_NAME_MAX } from "@/lib/schemas";
+import type { ChangeEvent } from "@/lib/domain";
+import { panelChips } from "./model";
 import type { RailFolder } from "./model";
 import styles from "./workspace.module.css";
 
 interface FolderRailProps {
   folders: readonly RailFolder[];
+  /** Change events, so a before/after panel's chip can name the change it tracks. */
+  events: readonly ChangeEvent[];
   /** False until the folders have been asked for. */
   ready: boolean;
   /** Set when the folders could not be loaded. */
@@ -24,10 +28,29 @@ interface FolderRailProps {
 
 const panelCount = (count: number) => `${count} ${count === 1 ? "panel" : "panels"}`;
 
+/** What each panel in a folder is set to, so a folder can be read without opening it. */
+function FolderDetails({ folder, events }: { folder: RailFolder; events: readonly ChangeEvent[] }) {
+  if (folder.panels.length === 0) return <p className={styles.folderTipEmpty}>No panels.</p>;
+  return (
+    <ul className={styles.folderTipList}>
+      {folder.panels.map((panel) => {
+        const chips = panelChips(panel, events);
+        return (
+          <li key={panel.id}>
+            <span className={styles.folderTipTitle}>{panel.title}</span>
+            <span className={styles.folderTipChips}>{chips.length > 0 ? chips.map((chip) => chip.label).join(" · ") : "No filters"}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Saved sets of panels: open one, save the current panels as one, rename, delete. */
-export function FolderRail({ folders, ready, loadError, openCount, onOpen, onSave, onRename, onDelete }: FolderRailProps) {
+export function FolderRail({ folders, events, ready, loadError, openCount, onOpen, onSave, onRename, onDelete }: FolderRailProps) {
   const headingId = useId();
   const nameId = useId();
+  const tipIdPrefix = useId();
   const renameId = useId();
   // Every form and button here replaces or removes itself when used, so each step names where focus lands.
   const heading = useRef<HTMLHeadingElement>(null);
@@ -43,6 +66,8 @@ export function FolderRail({ folders, ready, loadError, openCount, onOpen, onSav
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState("");
+  // Escape hides the tip until the pointer or focus leaves the folder, so it never traps what is underneath.
+  const [hushedId, setHushedId] = useState<string | null>(null);
   const examplesOnly = folders.length > 0 && folders.every((folder) => folder.example);
 
   const submitSave = async (event: FormEvent<HTMLFormElement>) => {
@@ -191,7 +216,17 @@ export function FolderRail({ folders, ready, loadError, openCount, onOpen, onSav
                 ) : (
                   <>
                     {/* The name a screen reader hears starts with the words on the button, so speech control works too. */}
-                    <button type="button" className={styles.folderOpen} onClick={() => onOpen(folder)}>
+                    <button
+                      type="button"
+                      className={styles.folderOpen}
+                      aria-describedby={`${tipIdPrefix}-${folder.id}`}
+                      onClick={() => onOpen(folder)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setHushedId(folder.id);
+                      }}
+                      onPointerLeave={() => setHushedId(null)}
+                      onBlur={() => setHushedId(null)}
+                    >
                       <Icon name="folder" />
                       <span className={styles.folderText}>
                         <span className={styles.folderName}>
@@ -204,6 +239,14 @@ export function FolderRail({ folders, ready, loadError, openCount, onOpen, onSav
                         </span>
                       </span>
                     </button>
+                    <div
+                      id={`${tipIdPrefix}-${folder.id}`}
+                      role="tooltip"
+                      className={styles.folderTip}
+                      hidden={hushedId === folder.id}
+                    >
+                      <FolderDetails folder={folder} events={events} />
+                    </div>
                     {folder.example ? null : (
                       <span className={styles.folderActions}>
                         <IconButton

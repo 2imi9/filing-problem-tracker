@@ -291,6 +291,7 @@ function LoadedWorkspace() {
 
       <FolderRail
         folders={folders}
+        events={events}
         ready={store.ready}
         loadError={store.loadError}
         openCount={panels.length}
