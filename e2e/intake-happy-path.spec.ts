@@ -46,7 +46,7 @@ test("a clerk uploads a scanned filing, corrects the draft, and confirms it into
   await page.goto("/intake");
   const before = await visibleFlagCount(page);
 
-  await expect(page.getByRole("button", { name: "Upload a PDF" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload PDFs" })).toBeVisible();
   const pdf = syntheticPdf([
     "Date: 2026-09-15",
     "County: Marion",
@@ -63,7 +63,7 @@ test("a clerk uploads a scanned filing, corrects the draft, and confirms it into
   // exercises. Wherever the language model IS provisioned, draftFromText's own behavior on recognized
   // text is covered by tests/unit/ocr-extract.test.ts, not this file.
   const draftCard = page.getByRole("heading", { name: "Check the draft before saving" });
-  const extractFailed = page.getByText("This file could not be read.", { exact: true });
+  const extractFailed = page.getByText("filing.pdf could not be read.", { exact: true });
   await expect(draftCard.or(extractFailed)).toBeVisible({ timeout: 15_000 });
   if (await extractFailed.isVisible()) {
     await page.getByRole("button", { name: "Fill in by hand instead" }).click();
@@ -86,6 +86,6 @@ test("a clerk uploads a scanned filing, corrects the draft, and confirms it into
   expect(await visibleFlagCount(page)).toBe(before + 1);
 
   // The form is reset and ready for the next scan.
-  await expect(page.getByRole("button", { name: "Upload a PDF" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload PDFs" })).toBeVisible();
   await expect(draftCard).toHaveCount(0);
 });

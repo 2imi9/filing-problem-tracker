@@ -48,7 +48,7 @@ function standardFontDataUrl(): string {
 // next to the bundled chunk, which Next.js's dev server does not copy there, so every PDF failed to open.
 // pdfjs also presets workerSrc to a relative path in Node, so this must overwrite it, not skip when set.
 // Pointing it at the real file in node_modules fixes that, the same way standardFontDataUrl does for fonts.
-function useRealWorkerFile(): void {
+function pointPdfjsAtWorkerFile(): void {
   GlobalWorkerOptions.workerSrc = pathToFileURL(join(PDFJS_DIR, "legacy/build/pdf.worker.mjs")).href;
 }
 
@@ -67,7 +67,7 @@ async function renderPage(page: PDFPageProxy, pageNumber: number): Promise<Rende
  * are not a readable PDF.
  */
 export async function pdfToImages(bytes: Uint8Array): Promise<RenderedPage[]> {
-  useRealWorkerFile();
+  pointPdfjsAtWorkerFile();
   const doc = await getDocument({
     data: bytes,
     standardFontDataUrl: standardFontDataUrl(),

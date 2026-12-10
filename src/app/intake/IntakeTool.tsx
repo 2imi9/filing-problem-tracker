@@ -1,6 +1,6 @@
 "use client";
 
-// Upload a scanned rejection filing, let a clerk check and correct what OCR read off the page, and save
+// Upload one or more scanned rejection filings, let a clerk check and correct what OCR read off the page, and save
 // only once the clerk confirms. Mirrors src/app/log/TagFiling.tsx's fields (date, county, case type,
 // form, tags, outcome, note) plus the per-field "Needs review" marking from src/app/import/ImportTool.tsx
 // — but nothing here ever calls the AI (OCR is local and already done by the time this page runs; see
@@ -20,6 +20,7 @@ import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import type { SummaryError } from "@/components/ui/ErrorSummary";
 import { TextInput } from "@/components/ui/Field";
 import { Pill } from "@/components/ui/Pill";
+import type { PillTone } from "@/components/ui/Pill";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import type { ApiErrorCode } from "@/lib/api";
@@ -171,9 +172,10 @@ interface DraftEditorProps {
   todayIso: string;
   onSaved: () => void;
   onCancel: () => void;
+  cancelLabel: string;
 }
 
-function DraftEditor({ draft, fromOcr, lockedCounty, todayIso, onSaved, onCancel }: DraftEditorProps) {
+function DraftEditor({ draft, fromOcr, lockedCounty, todayIso, onSaved, onCancel, cancelLabel }: DraftEditorProps) {
   const [state, setState] = useState<FormState>(() => startingState(draft, todayIso, lockedCounty));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -419,7 +421,7 @@ function DraftEditor({ draft, fromOcr, lockedCounty, todayIso, onSaved, onCancel
             Confirm and save
           </Button>
           <Button onClick={onCancel} disabled={saving}>
-            Start over
+            {cancelLabel}
           </Button>
         </div>
       </form>
@@ -427,61 +429,119 @@ function DraftEditor({ draft, fromOcr, lockedCounty, todayIso, onSaved, onCancel
   );
 }
 
-type Phase =
-  | { status: "upload" }
-  | { status: "uploading" }
-  | { status: "failed"; message: string }
-  | { status: "draft"; draft: OcrDraftRow; fromOcr: boolean };
+/** More than this at once is a stack to work through in separate sittings, and bounds what the browser holds. */
+const MAX_FILES = 10;
+/** Files read ahead of the one being reviewed, so a clerk is not waiting on OCR between drafts. */
+const READ_AHEAD = 1;
+
+type ItemStatus = "waiting" | "reading" | "ready" | "failed" | "saved" | "skipped";
+
+/** One PDF in the queue. The file's name is shown only in this browser tab; it is never sent or stored. */
+interface QueueItem {
+  id: number;
+  name: string;
+  status: ItemStatus;
+  /** Set once the file was read, or by hand when it could not be. */
+  draft?: OcrDraftRow;
+  /** False for a blank draft filled in by hand after extraction failed. */
+  fromOcr: boolean;
+  /** Why reading failed. */
+  message?: string;
+}
+
+const STATUS_PILLS: Record<ItemStatus, { label: string; tone: PillTone }> = {
+  waiting: { label: "Waiting", tone: "neutral" },
+  reading: { label: "Reading", tone: "primary" },
+  ready: { label: "Ready to check", tone: "primary" },
+  failed: { label: "Could not read", tone: "danger" },
+  saved: { label: "Saved", tone: "success" },
+  skipped: { label: "Skipped", tone: "warning" },
+};
+
+const isFinished = (item: QueueItem) => item.status === "saved" || item.status === "skipped";
+
+/** Why a chosen file cannot be queued, or null when it can. */
+function fileProblem(file: File): string | null {
+  const looksLikePdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!looksLikePdf) return `${file.name} is not a PDF.`;
+  if (file.size > MAX_PDF_BYTES) return `${file.name} is larger than 20 MB. Scan at a lower resolution or split it.`;
+  return null;
+}
 
 function IntakeForm() {
   const { user, todayIso, refresh } = useLoadedData();
   const { toast } = useToast();
-  const [phase, setPhase] = useState<Phase>({ status: "upload" });
+  const [items, setItems] = useState<QueueItem[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  // Bumped on every new draft so DraftEditor remounts with fresh state instead of keeping edits from a
-  // previous upload.
-  const [draftKey, setDraftKey] = useState(0);
+  // The File objects, kept out of state and dropped as soon as a file has been read.
+  const files = useRef(new Map<number, File>());
+  const started = useRef(new Set<number>());
+  const nextId = useRef(0);
 
   const lockedCounty = user.role === "clerk" ? user.county : null;
+  const active = items.find((item) => !isFinished(item));
 
-  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    // Reset the control so choosing the same file again fires a change.
+  const update = (id: number, changes: Partial<QueueItem>) => {
+    setItems((current) => current.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+  };
+
+  // Reads one file at a time, staying at most READ_AHEAD files ahead of the clerk's review. One at a time
+  // keeps the server's OCR work and the 60 requests-per-minute limit well in hand.
+  useEffect(() => {
+    if (items.some((item) => item.status === "reading")) return;
+    const waitingForReview = items.filter((item) => item.status === "ready" || item.status === "failed").length;
+    const next = items.find((item) => item.status === "waiting");
+    const file = next ? files.current.get(next.id) : undefined;
+    if (!next || !file || waitingForReview > READ_AHEAD || started.current.has(next.id)) return;
+    started.current.add(next.id);
+    update(next.id, { status: "reading" });
+    requestExtract(file)
+      .then((draft) => update(next.id, { status: "ready", draft, fromOcr: true }))
+      .catch((caught: unknown) => update(next.id, { status: "failed", message: errorMessage(caught) }))
+      .finally(() => files.current.delete(next.id));
+  }, [items]);
+
+  const onFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = Array.from(event.target.files ?? []);
+    // Reset the control so choosing the same files again fires a change.
     event.target.value = "";
-    if (!file) return;
-    if (file.size > MAX_PDF_BYTES) {
-      setFileError("This file is larger than 20 MB. Scan at a lower resolution or split it.");
+    if (chosen.length === 0) return;
+    if (chosen.length > MAX_FILES) {
+      setFileError(`Choose up to ${MAX_FILES} files at a time. You chose ${chosen.length}.`);
+      return;
+    }
+    const problems = chosen.map(fileProblem).filter((problem): problem is string => problem !== null);
+    if (problems.length > 0) {
+      setFileError(problems.join(" "));
       return;
     }
     setFileError(null);
-    setPhase({ status: "uploading" });
-    try {
-      const draft = await requestExtract(file);
-      setDraftKey((value) => value + 1);
-      setPhase({ status: "draft", draft, fromOcr: true });
-    } catch (caught) {
-      setPhase({ status: "failed", message: errorMessage(caught) });
-    }
+    const queued = chosen.map((file): QueueItem => {
+      const id = nextId.current++;
+      files.current.set(id, file);
+      return { id, name: file.name, status: "waiting", fromOcr: true };
+    });
+    setItems(queued);
   };
 
   // T-02's own route comment: a page that fails to render or recognize is not the clerk's fault to
   // diagnose, so the same reviewed form opens blank for the filing to be entered by hand instead.
-  const fillByHand = () => {
-    setFileError(null);
-    setDraftKey((value) => value + 1);
-    setPhase({ status: "draft", draft: blankDraft(), fromOcr: false });
-  };
+  const fillByHand = (id: number) => update(id, { status: "ready", draft: blankDraft(), fromOcr: false, message: undefined });
 
-  const startOver = () => {
-    setFileError(null);
-    setPhase({ status: "upload" });
-  };
+  const skip = (id: number) => update(id, { status: "skipped" });
 
-  const onSaved = () => {
+  const onSaved = (id: number) => {
     toast({ message: "Saved. The filing was added to the tracker.", tone: "success" });
-    setPhase({ status: "upload" });
+    update(id, { status: "saved" });
     void refresh();
+  };
+
+  const clearQueue = () => {
+    files.current.clear();
+    started.current.clear();
+    setFileError(null);
+    setItems([]);
   };
 
   if (user.role === "clerk" && !lockedCounty) {
@@ -492,52 +552,91 @@ function IntakeForm() {
     );
   }
 
+  const position = active ? items.indexOf(active) + 1 : items.length;
+  const savedCount = items.filter((item) => item.status === "saved").length;
+  const skippedCount = items.filter((item) => item.status === "skipped").length;
+
   return (
     <div className={styles.stack}>
-      <Card title="Upload a scanned filing">
-        <p>One PDF at a time, up to 20 MB. A few pages at normal scan resolution works best.</p>
+      <Card title="Upload scanned filings">
+        <p>Choose up to {MAX_FILES} PDFs, up to 20 MB each. A few pages at normal scan resolution works best. You check and confirm one filing at a time.</p>
         {fileError ? (
-          <Alert tone="error" title="That file could not be used.">
+          <Alert tone="error" title="Those files could not be used.">
             {fileError}
           </Alert>
         ) : null}
         <div className={styles.actions}>
-          <Button icon="upload" loading={phase.status === "uploading"} disabled={phase.status === "uploading"} onClick={() => fileRef.current?.click()}>
-            Upload a PDF
+          <Button icon="upload" disabled={active !== undefined} onClick={() => fileRef.current?.click()}>
+            Upload PDFs
           </Button>
-          <input
-            ref={fileRef}
-            id={PDF_FIELD}
-            type="file"
-            accept="application/pdf,.pdf"
-            hidden
-            onChange={(event) => void onFile(event)}
-            data-testid="intake-file"
-          />
+          <input ref={fileRef} id={PDF_FIELD} type="file" accept="application/pdf,.pdf" multiple hidden onChange={onFiles} data-testid="intake-file" />
         </div>
-        <p className={styles.hint}>This only reads the page. Nothing is added to the tracker until you confirm the draft below.</p>
+        <p className={styles.hint}>This only reads the pages. Nothing is added to the tracker until you confirm each draft.</p>
       </Card>
 
-      {phase.status === "failed" ? (
-        <Alert
-          tone="error"
-          title="This file could not be read."
-          live
-          action={
-            <div className={styles.actions}>
-              <Button onClick={startOver}>Try another file</Button>
-              <Button variant="primary" onClick={fillByHand}>
-                Fill in by hand instead
-              </Button>
-            </div>
-          }
-        >
-          {phase.message}
-        </Alert>
-      ) : null}
+      <div className={items.length > 1 ? styles.review : undefined}>
+        {items.length > 1 ? (
+          <Card title={active ? `Filing ${position} of ${items.length}` : "All filings checked"}>
+            <ul className={styles.queue} aria-label="Files in this batch">
+              {items.map((item) => (
+                <li key={item.id} className={styles.queueItem} aria-current={item.id === active?.id ? "step" : undefined}>
+                  <span className={styles.queueName}>{item.name}</span>
+                  <Pill tone={STATUS_PILLS[item.status].tone}>{STATUS_PILLS[item.status].label}</Pill>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
 
-      {phase.status === "draft" ? (
-        <DraftEditor key={draftKey} draft={phase.draft} fromOcr={phase.fromOcr} lockedCounty={lockedCounty} todayIso={todayIso} onSaved={onSaved} onCancel={startOver} />
+        <div className={styles.stack}>
+          {active && (active.status === "waiting" || active.status === "reading") ? (
+            <Alert tone="info" title={`Reading ${active.name}…`} live>
+              This takes a few seconds a page.
+            </Alert>
+          ) : null}
+
+          {active?.status === "failed" ? (
+            <Alert
+              tone="error"
+              title={`${active.name} could not be read.`}
+              live
+              action={
+                <div className={styles.actions}>
+                  <Button onClick={() => skip(active.id)}>{items.length > 1 ? "Skip this file" : "Try another file"}</Button>
+                  <Button variant="primary" onClick={() => fillByHand(active.id)}>
+                    Fill in by hand instead
+                  </Button>
+                </div>
+              }
+            >
+              {active.message}
+            </Alert>
+          ) : null}
+
+          {active?.status === "ready" && active.draft ? (
+            <DraftEditor
+              key={active.id}
+              draft={active.draft}
+              fromOcr={active.fromOcr}
+              lockedCounty={lockedCounty}
+              todayIso={todayIso}
+              onSaved={() => onSaved(active.id)}
+              onCancel={() => skip(active.id)}
+              cancelLabel={items.length > 1 ? "Skip this file" : "Start over"}
+            />
+          ) : null}
+        </div>
+      </div>
+
+      {items.length > 1 && !active ? (
+        <Alert
+          tone="success"
+          title={`Done. ${savedCount} saved, ${skippedCount} skipped.`}
+          live
+          action={<Button onClick={clearQueue}>Scan more filings</Button>}
+        >
+          Nothing was added for skipped files.
+        </Alert>
       ) : null}
     </div>
   );

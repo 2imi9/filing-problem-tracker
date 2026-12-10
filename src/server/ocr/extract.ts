@@ -5,8 +5,6 @@
 // do — per Data rule 3, nothing here is saved; a human confirms before anything reaches storage (T-04).
 
 import "server-only";
-import { appendFileSync } from "node:fs"; // TEMP-DEBUG
-const dbg = (m: string) => appendFileSync("/private/tmp/claude-501/s/478200033418/scratchpad/stages.txt", `${new Date().toISOString()} ${m}\n`); // TEMP-DEBUG
 import { join } from "node:path";
 import { createWorker, type Worker } from "tesseract.js";
 import { CASE_TYPES, COUNTIES, FORMS, REASON_MAX } from "@/lib/domain";
@@ -44,9 +42,7 @@ function tesseractWorker(): Promise<Worker> {
 /** The real engine: local Tesseract, no network. */
 const tesseractEngine: OcrEngine = {
   async recognize(image) {
-    dbg("creating tesseract worker"); // TEMP-DEBUG
     const worker = await tesseractWorker();
-    dbg("worker ready"); // TEMP-DEBUG
     const { data } = await worker.recognize(image);
     // Tesseract reports 0-100; the rest of this module works in 0-1 like OcrDraftRow's confidence.
     return { text: data.text, confidence: Math.max(0, Math.min(100, data.confidence)) / 100 };
@@ -130,13 +126,10 @@ export function draftFromText(text: string, ocrConfidence: number): OcrDraftRow 
  * no file path. `engine` defaults to the real local Tesseract worker; tests pass a stub.
  */
 export async function extractOcrDraft(pdfBytes: Uint8Array, engine: OcrEngine = tesseractEngine): Promise<OcrDraftRow> {
-  dbg("start render"); // TEMP-DEBUG
   const pages = await pdfToImages(pdfBytes);
-  dbg(`rendered ${pages.length}`); // TEMP-DEBUG
   if (pages.length === 0) return draftFromText("", 0);
 
   const recognized = await Promise.all(pages.map((page) => engine.recognize(page.png)));
-  dbg("recognized"); // TEMP-DEBUG
   const text = recognized.map((r) => r.text).join("\n");
   const ocrConfidence = recognized.reduce((sum, r) => sum + r.confidence, 0) / recognized.length;
   return draftFromText(text, ocrConfidence);

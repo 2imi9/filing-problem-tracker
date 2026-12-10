@@ -46,7 +46,7 @@ const SCREENS: Screen[] = [
       await expect(page.getByRole("button", { name: "Add 10 rows to the tracker" })).toBeVisible();
     },
   },
-  { name: "scan a filing", path: "/intake", user: "demo-clerk-marion", ready: async (page) => expect(page.getByRole("button", { name: "Upload a PDF" })).toBeVisible() },
+  { name: "scan a filing", path: "/intake", user: "demo-clerk-marion", ready: async (page) => expect(page.getByRole("button", { name: "Upload PDFs" })).toBeVisible() },
   { name: "dashboard", path: "/dashboard", user: "demo-leader", ready: async (page) => expect(page.getByRole("heading", { name: "Before and after a change" })).toBeVisible() },
   { name: "dashboard, as a clerk", path: "/dashboard", user: "demo-clerk-lake", ready: async (page) => expect(page.getByText("You see Lake County only.")).toBeVisible() },
   { name: "workspace, empty", path: "/workspace", user: "demo-leader", ready: async (page) => expect(page.getByRole("button", { name: /^Open folder County comparison/ })).toBeVisible() },

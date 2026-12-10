@@ -69,7 +69,7 @@ for (const { caseType, form } of OTHER_CASE_TYPES) {
     await page.getByTestId("intake-file").setInputFiles({ name: "filing.pdf", mimeType: "application/pdf", buffer: PDF });
 
     const draftCard = page.getByRole("heading", { name: "Check the draft before saving" });
-    const extractFailed = page.getByText("This file could not be read.", { exact: true });
+    const extractFailed = page.getByText("filing.pdf could not be read.", { exact: true });
     await expect(draftCard.or(extractFailed)).toBeVisible({ timeout: 15_000 });
     if (await extractFailed.isVisible()) {
       await page.getByRole("button", { name: "Fill in by hand instead" }).click();
@@ -97,7 +97,7 @@ test("Start over discards an open draft: nothing is saved until Confirm is press
 
   await page.getByTestId("intake-file").setInputFiles({ name: "filing.pdf", mimeType: "application/pdf", buffer: PDF });
   const draftCard = page.getByRole("heading", { name: "Check the draft before saving" });
-  const extractFailed = page.getByText("This file could not be read.", { exact: true });
+  const extractFailed = page.getByText("filing.pdf could not be read.", { exact: true });
   await expect(draftCard.or(extractFailed)).toBeVisible({ timeout: 15_000 });
   if (await extractFailed.isVisible()) {
     await page.getByRole("button", { name: "Fill in by hand instead" }).click();
@@ -107,7 +107,7 @@ test("Start over discards an open draft: nothing is saved until Confirm is press
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(draftCard).toHaveCount(0);
   expect(await visibleFlagCount(page)).toBe(before);
-  await expect(page.getByRole("button", { name: "Upload a PDF" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload PDFs" })).toBeVisible();
 });
 
 test("a file over 20 MB is refused before any upload, and nothing is saved", async ({ page }) => {
@@ -118,7 +118,7 @@ test("a file over 20 MB is refused before any upload, and nothing is saved", asy
   const oversized = Buffer.alloc(20 * 1024 * 1024 + 1, 0x25); // '%', so it at least starts like a PDF
   await page.getByTestId("intake-file").setInputFiles({ name: "too-big.pdf", mimeType: "application/pdf", buffer: oversized });
 
-  await expect(page.getByText("This file is larger than 20 MB. Scan at a lower resolution or split it.")).toBeVisible();
+  await expect(page.getByText("too-big.pdf is larger than 20 MB. Scan at a lower resolution or split it.")).toBeVisible();
   expect(await visibleFlagCount(page)).toBe(before);
   await expect(page.getByRole("heading", { name: "Check the draft before saving" })).toHaveCount(0);
 });
