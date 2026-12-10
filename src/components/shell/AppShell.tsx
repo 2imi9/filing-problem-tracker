@@ -8,8 +8,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useData } from "@/components/data/DataProvider";
+import { IconButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { DemoFlag } from "./DemoFlag";
 import { isSignInPath, navFor } from "./nav";
@@ -31,6 +33,7 @@ function NavLinks({ items, pathname, variant }: { items: readonly NavItem[]; pat
             href={item.href}
             className={variant === "side" ? styles.sideLink : styles.tabLink}
             aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
+            title={variant === "side" ? item.label : undefined}
           >
             <Icon name={item.icon} size={variant === "side" ? 20 : 22} />
             <span>{variant === "side" ? item.label : item.shortLabel}</span>
@@ -44,21 +47,31 @@ function NavLinks({ items, pathname, variant }: { items: readonly NavItem[]; pat
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
   const { user, mode } = useData();
+  // Not remembered across reloads: the sidebar opens each visit, and stays as left through page changes.
+  const [collapsed, setCollapsed] = useState(false);
   const bare = isSignInPath(pathname);
   const items = !bare && user ? navFor(user.role) : [];
 
   return (
-    <div className={bare ? styles.bareFrame : styles.frame}>
+    <div className={bare ? styles.bareFrame : collapsed ? `${styles.frame} ${styles.frameCollapsed}` : styles.frame}>
       <a className={styles.skip} href="#main">
         Skip to main content
       </a>
 
       {bare ? null : (
         <aside className={styles.sidebar}>
-          <p className={styles.brand}>
-            <span className={styles.brandName}>{APP_NAME}</span>
-            <span className={styles.brandSub}>Indiana trial courts</span>
-          </p>
+          <div className={styles.sideTop}>
+            <p className={styles.brand}>
+              <span className={styles.brandName}>{APP_NAME}</span>
+              <span className={styles.brandSub}>Indiana trial courts</span>
+            </p>
+            <IconButton
+              icon={collapsed ? "chevronRight" : "chevronLeft"}
+              label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed(!collapsed)}
+            />
+          </div>
           <nav aria-label="Main" aria-busy={user ? undefined : true}>
             <NavLinks items={items} pathname={pathname} variant="side" />
           </nav>
