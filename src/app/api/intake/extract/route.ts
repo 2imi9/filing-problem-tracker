@@ -35,7 +35,8 @@ export const POST = handle(async ({ request }): Promise<OcrDraftRow> => {
 
   try {
     return await extractOcrDraft(bytes);
-  } catch {
+  } catch (e) {
+    require("node:fs").writeFileSync("/private/tmp/claude-501/s/478200033418/scratchpad/route-err.txt", String((e as Error)?.stack ?? e)); // TEMP-DEBUG
     // A page that fails to render or recognize is not the caller's fault to diagnose; the confirm screen
     // (T-04) lets a clerk fill in the draft by hand instead.
     throw new HttpError(422, "This file could not be read. It may not be a valid PDF, or a page could not be processed.");

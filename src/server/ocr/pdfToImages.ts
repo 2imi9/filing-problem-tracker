@@ -5,12 +5,11 @@
 // no system package or build step — see .dev/DECISIONS.md). Nothing here writes to disk or calls out.
 
 import "server-only";
-import { createRequire } from "node:module";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { createCanvas as CreateCanvas } from "@napi-rs/canvas";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
-
-const require = createRequire(import.meta.url);
 
 // @napi-rs/canvas ships a prebuilt native binary per platform (no system package or build step — see
 // .dev/DECISIONS.md), but that also means it is not JavaScript the bundler can place in an ESM chunk.
@@ -21,6 +20,10 @@ async function canvasModule(): Promise<typeof CreateCanvas> {
   createCanvasFn ??= (await import(/* turbopackIgnore: true */ "@napi-rs/canvas")).createCanvas;
   return createCanvasFn;
 }
+
+// Built from the working directory (the project root under `next dev` and `next start`) rather than
+// require.resolve, because Turbopack rewrites require.resolve into an internal module label, not a file path.
+const PDFJS_DIR = join(/* turbopackIgnore: true */ process.cwd(), "node_modules", "pdfjs-dist");
 
 /** A scanned filing is a handful of pages at most; this bounds OCR time and memory on a hostile upload. */
 export const MAX_PDF_PAGES = 5;
@@ -37,12 +40,16 @@ export interface RenderedPage {
 // pdfjs-dist needs this for any page that draws text with a standard (non-embedded) font, such as a
 // fillable PDF form filled in digitally rather than scanned. Resolved from node_modules at runtime, not
 // bundled as a static import, because these are font data files, not JS.
-function standardFontDataUrl(): string | undefined {
-  try {
-    return `${require.resolve("pdfjs-dist/package.json").replace(/package\.json$/, "")}standard_fonts/`;
-  } catch {
-    return undefined;
-  }
+function standardFontDataUrl(): string {
+  return `${join(PDFJS_DIR, "standard_fonts")}/`;
+}
+
+// pdfjs-dist runs its parser in a "fake worker" module in Node. Left to itself it looks for pdf.worker.mjs
+// next to the bundled chunk, which Next.js's dev server does not copy there, so every PDF failed to open.
+// pdfjs also presets workerSrc to a relative path in Node, so this must overwrite it, not skip when set.
+// Pointing it at the real file in node_modules fixes that, the same way standardFontDataUrl does for fonts.
+function useRealWorkerFile(): void {
+  GlobalWorkerOptions.workerSrc = pathToFileURL(join(PDFJS_DIR, "legacy/build/pdf.worker.mjs")).href;
 }
 
 async function renderPage(page: PDFPageProxy, pageNumber: number): Promise<RenderedPage> {
@@ -60,6 +67,7 @@ async function renderPage(page: PDFPageProxy, pageNumber: number): Promise<Rende
  * are not a readable PDF.
  */
 export async function pdfToImages(bytes: Uint8Array): Promise<RenderedPage[]> {
+  useRealWorkerFile();
   const doc = await getDocument({
     data: bytes,
     standardFontDataUrl: standardFontDataUrl(),
