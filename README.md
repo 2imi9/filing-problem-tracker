@@ -13,17 +13,11 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 
 ## What it does
 
-**1. Dashboard**, for court leaders. Which problems send filings back, in which counties and on which forms, and whether a change such as a revised form helped. Click the map or a table to filter, then export a CSV or PDF.
-
 <img src="docs/assets/demo-dashboard.png" alt="The Dashboard tab: filters, an Indiana county map shaded by filings sent back, the top problems and a chart by month." width="820">
 
-**2. Tag a filing**, for clerks. Pick the county, case type and form, type a short note, accept or change the suggested problem, and save. No names or case numbers.
-
-<img src="docs/assets/demo-tag.png" alt="The Tag a filing tab: a short form with a typed note, two suggested problems with reasons, and recent entries." width="820">
-
-**3. Import**, for past filings. Paste or upload a spreadsheet export with any column names. Each typed reason is sorted into the same problem list, and names, phone numbers, emails and case numbers are masked.
-
-<img src="docs/assets/demo-import.png" alt="The Import tab: a pasted Odyssey-style export and a preview table that sorts each clerk reason into a problem." width="820">
+1. **Dashboard**, for court leaders. Which problems send filings back, in which counties and on which forms, and whether a change such as a revised form helped. Click the map or a table to filter, then export a CSV or PDF.
+2. **Tag a filing**, for clerks. Pick the county, case type and form, type a short note, accept or change the suggested problem, and save. No names or case numbers.
+3. **Import**, for past filings. Paste or upload a spreadsheet export with any column names. Each typed reason is sorted into the same problem list, and names, phone numbers, emails and case numbers are masked.
 
 It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the Import tab shows how it could later read from the court data warehouse or an e-filing link.
 
