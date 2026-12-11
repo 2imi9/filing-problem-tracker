@@ -17,6 +17,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/log", label: "Tag a filing", shortLabel: "Tag", icon: "tag", roles: ["clerk", "admin"] },
   { href: "/import", label: "Import", shortLabel: "Import", icon: "upload", roles: ["clerk", "admin"] },
+  { href: "/intake", label: "Scan a filing", shortLabel: "Scan", icon: "copy", roles: ["clerk", "admin"] },
   { href: "/dashboard", label: "Dashboard", shortLabel: "Dashboard", icon: "chart", roles: ["clerk", "leader", "admin"] },
   { href: "/workspace", label: "Workspace", shortLabel: "Workspace", icon: "grid", roles: ["clerk", "leader", "admin"] },
   { href: "/how-it-works", label: "How it's used", shortLabel: "Guide", icon: "book", roles: ["clerk", "leader", "admin"] },

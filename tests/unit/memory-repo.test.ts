@@ -5,7 +5,7 @@ import type { ImportRow, NewFlagInput } from "@/lib/schemas";
 import { HttpError } from "@/server/http";
 import { createMemoryRepository, createMemoryStore, resetMemoryStore } from "@/server/repo/memory";
 import type { MemoryStore } from "@/server/repo/memory";
-import type { Repository } from "@/server/repo/types";
+import type { OcrEditedFields, Repository } from "@/server/repo/types";
 
 function user(id: string): SessionUser {
   const found = demoUserById(id);
@@ -211,6 +211,58 @@ describe("create a flag", () => {
     await expect(repo(MARION).createFlag({ ...newFlag("Marion"), tags: [] })).rejects.toThrow();
     await expect(repo(MARION).createFlag(newFlag("Marion", { date: "2026-10-31" }))).rejects.toThrow("future");
     const withName = repo(MARION).createFlag(newFlag("Marion", { note: "John Smith forgot to sign" }));
+    await expect(withName).rejects.toMatchObject({ status: 422, code: "personal_data" });
+    expect(store.flags).toHaveLength(900);
+  });
+});
+
+describe("confirm a flag from an OCR draft", () => {
+  const notEdited: OcrEditedFields = { date: false, county: false, caseType: false, form: false, reason: false };
+
+  it("clerk: own county, saved as source ocr_intake, and audited with which fields the human edited", async () => {
+    const flag = await repo(MARION).confirmOcrFlag(newFlag("Marion", { note: "page 2 unsigned" }), {
+      date: true,
+      county: false,
+      caseType: false,
+      form: true,
+      reason: false,
+    });
+    expect(flag).toMatchObject({ county: "Marion", source: "ocr_intake", createdBy: "demo-clerk-marion", note: "page 2 unsigned", reason: null, batchId: null });
+    expect(await repo(MARION).listFlags()).toHaveLength(285);
+
+    const [entry] = await repo(ADMIN).listAudit(10);
+    expect(entry).toMatchObject({
+      userId: "demo-clerk-marion",
+      role: "clerk",
+      action: "flag.confirm_ocr",
+      entity: "flag",
+      entityId: flag.id,
+      detail: { dateEdited: true, countyEdited: false, caseTypeEdited: false, formEdited: true, reasonEdited: false },
+    });
+    // Never the OCR draft's raw text, only booleans about what changed.
+    expect(Object.keys(entry.detail).sort()).toEqual(["caseTypeEdited", "countyEdited", "dateEdited", "formEdited", "reasonEdited"]);
+  });
+
+  it("clerk: another county is refused with 403, and nothing is saved or audited", async () => {
+    const before = store.flags.length;
+    await expect(repo(MARION).confirmOcrFlag(newFlag("Lake"), notEdited)).rejects.toMatchObject({ status: 403 });
+    expect(store.flags).toHaveLength(before);
+    expect(await repo(ADMIN).listAudit(10)).toEqual([]);
+  });
+
+  it("leader: refused", async () => {
+    expect(await status(repo(LEADER).confirmOcrFlag(newFlag("Marion"), notEdited))).toBe(403);
+    expect(store.flags).toHaveLength(900);
+  });
+
+  it("admin: any county", async () => {
+    expect((await repo(ADMIN).confirmOcrFlag(newFlag("Tippecanoe"), notEdited)).county).toBe("Tippecanoe");
+  });
+
+  it("validates again at the repository: bad values, future dates and personal data are refused", async () => {
+    await expect(repo(MARION).confirmOcrFlag({ ...newFlag("Marion"), tags: [] }, notEdited)).rejects.toThrow();
+    await expect(repo(MARION).confirmOcrFlag(newFlag("Marion", { date: "2026-10-31" }), notEdited)).rejects.toThrow("future");
+    const withName = repo(MARION).confirmOcrFlag(newFlag("Marion", { note: "John Smith forgot to sign" }), notEdited);
     await expect(withName).rejects.toMatchObject({ status: 422, code: "personal_data" });
     expect(store.flags).toHaveLength(900);
   });

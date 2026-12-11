@@ -46,6 +46,7 @@ const SCREENS: Screen[] = [
       await expect(page.getByRole("button", { name: "Add 10 rows to the tracker" })).toBeVisible();
     },
   },
+  { name: "scan a filing", path: "/intake", user: "demo-clerk-marion", ready: async (page) => expect(page.getByRole("button", { name: "Upload PDFs" })).toBeVisible() },
   { name: "dashboard", path: "/dashboard", user: "demo-leader", ready: async (page) => expect(page.getByRole("heading", { name: "Before and after a change" })).toBeVisible() },
   { name: "dashboard, as a clerk", path: "/dashboard", user: "demo-clerk-lake", ready: async (page) => expect(page.getByText("You see Lake County only.")).toBeVisible() },
   { name: "workspace, empty", path: "/workspace", user: "demo-leader", ready: async (page) => expect(page.getByRole("button", { name: /^Open folder County comparison/ })).toBeVisible() },
@@ -116,7 +117,7 @@ test.describe("at 375px wide", () => {
     await signInAs(page, "demo-admin");
     await page.goto("/dashboard");
     const tabs = page.getByRole("navigation", { name: "Main" }).last().getByRole("link");
-    await expect(tabs).toHaveCount(6);
+    await expect(tabs).toHaveCount(7);
     for (const tab of await tabs.all()) {
       const box = await tab.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

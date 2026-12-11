@@ -20,6 +20,7 @@ const TAG_W: Record<CaseType, number[]> = {
   Family: [4, 4, 2, 5, 3, 1.5, 2, 4, 2],
   Eviction: [3, 3, 3, 4, 1, 2.5, 1, 1, 1],
   "Name change": [3, 2, 2, 3, 3, 0.3, 1, 3, 1],
+  "Debt collection": [4, 2, 2, 5, 2, 1, 3, 2, 1],
 };
 
 /** The three made-up changes the before/after panel measures. */

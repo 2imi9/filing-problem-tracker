@@ -4,6 +4,19 @@ import type { Folder } from "@/lib/panels";
 import type { ChangeEventInput, FolderInput, ImportRow, NewFlagInput } from "@/lib/schemas";
 
 /**
+ * Which of the five raw fields on an OCR draft (see `OcrDraftRow` in src/lib/schemas.ts: date, county,
+ * caseType, form, reason) a human changed before confirming the flag. Recorded in the audit log only —
+ * never persisted on the saved flag, and never the raw OCR text itself (see Data rule 3 in AGENTS.md).
+ */
+export interface OcrEditedFields {
+  date: boolean;
+  county: boolean;
+  caseType: boolean;
+  form: boolean;
+  reason: boolean;
+}
+
+/**
  * Data access for one signed-in user. Every method applies the access rules for that user (see the
  * access table in ARCHITECTURE.md) and throws HttpError 403 or 404 when the rules say no.
  * There are two implementations, memory and Supabase, with the same behavior.
@@ -19,6 +32,13 @@ export interface Repository {
   createFlag(input: NewFlagInput): Promise<FlagRecord>;
   /** Saves reviewed import rows as one batch, all or nothing. Same county rule as createFlag. */
   createFlags(rows: ImportRow[], batchName: string): Promise<{ batchId: string; inserted: number }>;
+  /**
+   * Saves a flag confirmed from an OCR draft (source "ocr_intake"). Same validation, county rule and
+   * personal-data check as createFlag. Audits the confirmation itself (action "flag.confirm_ocr"),
+   * recording which of the OCR draft's fields the human edited before confirming — never the raw text.
+   * Callers must not call `audit()` again for this action — it is already recorded here.
+   */
+  confirmOcrFlag(input: NewFlagInput, edited: OcrEditedFields): Promise<FlagRecord>;
   /** Own entry, within 5 minutes of creating it; an admin any entry at any time. */
   softDeleteFlag(id: string): Promise<void>;
   /** Undoes a soft delete. Own entry, within 5 minutes of deleting it; an admin at any time. */

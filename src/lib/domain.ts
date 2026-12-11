@@ -24,6 +24,8 @@ export const CASES = {
   ],
   Eviction: ["Tenant answer or request for hearing"],
   "Name change": ["Petition for change of name"],
+  // Placeholder form name: pending confirmation of the real Indiana debt-collection form before pilot.
+  "Debt collection": ["Answer to debt collection complaint"],
 } as const;
 export type CaseType = keyof typeof CASES;
 export type Form = (typeof CASES)[CaseType][number];
@@ -55,7 +57,7 @@ export type Outcome = (typeof OUTCOMES)[number];
 export type Role = "clerk" | "leader" | "admin";
 export const ROLES: readonly Role[] = ["clerk", "leader", "admin"];
 
-export type Source = "sample" | "clerk" | "import";
+export type Source = "sample" | "clerk" | "import" | "ocr_intake";
 export type AppMode = "demo" | "supabase";
 
 /** Earliest filing date the tracker accepts. */
@@ -123,7 +125,11 @@ export type AuditAction =
   | "auth.logout"
   | "demo.login"
   | "demo.logout"
-  | "demo.reset";
+  | "demo.reset"
+  // Reserved for T-03 (OCR confirm step): recorded when a clerk confirms an OCR-extracted flag.
+  | "flag.confirm_ocr"
+  // Reserved for T-06 (export): recorded on a bulk data export.
+  | "flag.export";
 
 export type AuditEntity = "flag" | "import_batch" | "event" | "folder" | "session" | "demo_data";
 
@@ -151,7 +157,6 @@ export const isCaseType = (value: unknown): value is CaseType => includes(CASE_T
 export const isForm = (value: unknown): value is Form => includes(FORMS, value);
 export const isTag = (value: unknown): value is Tag => includes(TAGS, value);
 export const isFlagTag = (value: unknown): value is FlagTag => value === NEEDS_REVIEW || isTag(value);
-export const isOutcome = (value: unknown): value is Outcome => includes(OUTCOMES, value);
 
 /** The forms that belong to a case type. */
 export function formsFor(caseType: CaseType): readonly Form[] {

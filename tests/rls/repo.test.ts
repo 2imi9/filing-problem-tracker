@@ -13,7 +13,7 @@ import { loadSessionUser } from "@/server/auth/supabase";
 import { HttpError } from "@/server/http";
 import { createMcpReader, tokenUserFromRows } from "@/server/mcp/supabase-tokens";
 import { createGatewayRepository, createTokenRepository, toHttpError } from "@/server/repo/supabase";
-import type { Repository } from "@/server/repo/types";
+import type { OcrEditedFields, Repository } from "@/server/repo/types";
 import { DbError } from "@/server/supabase/gateway";
 import { CLERK_TOKEN_HASH, IDS, LAKE_CURRENT, MARION_CURRENT, REVOKED_TOKEN_HASH, SERVICE, TOKEN_HASH, loadFixtures } from "./fixtures";
 import { createTestDatabase } from "./harness";
@@ -158,6 +158,54 @@ describe("createFlag and listMyRecent", () => {
   it("input the schema refuses never reaches the database", async () => {
     await expect(repoFor(CLERK_A).createFlag({ ...flagInput("Marion"), date: "2999-01-01" })).rejects.toBeInstanceOf(ZodError);
     await expect(repoFor(CLERK_A).createFlag({ ...flagInput("Marion"), form: "Petition for change of name" })).rejects.toBeInstanceOf(ZodError);
+  });
+});
+
+describe("confirmOcrFlag", () => {
+  const notEdited: OcrEditedFields = { date: false, county: false, caseType: false, form: false, reason: false };
+
+  it("a clerk confirms a flag for their county as source ocr_intake, audited with which fields were edited", async () => {
+    const repo = repoFor(CLERK_A);
+    const created = await repo.confirmOcrFlag(flagInput("Marion", "form was the 2019 version"), {
+      date: true,
+      county: false,
+      caseType: false,
+      form: true,
+      reason: false,
+    });
+    expect(created).toMatchObject({ county: "Marion", source: "ocr_intake", createdBy: IDS.clerkA, note: "form was the 2019 version", reason: null, batchId: null });
+    expect((await repo.listFlags()).some((f) => f.id === created.id)).toBe(true);
+
+    const [entry] = await repoFor(ADMIN).listAudit(1);
+    expect(entry).toMatchObject({
+      userId: IDS.clerkA,
+      role: "clerk",
+      action: "flag.confirm_ocr",
+      entity: "flag",
+      entityId: created.id,
+      detail: { dateEdited: true, countyEdited: false, caseTypeEdited: false, formEdited: true, reasonEdited: false },
+    });
+    // Never the OCR draft's raw text, only booleans about what changed.
+    expect(Object.keys(entry.detail).sort()).toEqual(["caseTypeEdited", "countyEdited", "dateEdited", "formEdited", "reasonEdited"]);
+    await repo.softDeleteFlag(created.id);
+  });
+
+  it("a clerk naming another county is refused with 403, and nothing is saved or audited", async () => {
+    const before = (await repoFor(ADMIN).listFlags()).length;
+    await expect(repoFor(CLERK_A).confirmOcrFlag(flagInput("Lake"), notEdited)).rejects.toMatchObject({ status: 403, message: expect.stringContaining("Marion County only") });
+    expect((await repoFor(ADMIN).listFlags()).length).toBe(before);
+  });
+
+  it("a leader cannot confirm a flag; an admin can, for any county", async () => {
+    await expect(repoFor(LEADER).confirmOcrFlag(flagInput("Marion"), notEdited)).rejects.toEqual(refused(403));
+    const created = await repoFor(ADMIN).confirmOcrFlag(flagInput("Tippecanoe"), notEdited);
+    expect(created).toMatchObject({ county: "Tippecanoe", source: "ocr_intake", createdBy: IDS.admin });
+    await repoFor(ADMIN).softDeleteFlag(created.id);
+  });
+
+  it("a note that looks like personal data is refused with 422, and input the schema refuses never reaches the database", async () => {
+    await expect(repoFor(CLERK_A).confirmOcrFlag(flagInput("Marion", "call 317-555-0142 about it"), notEdited)).rejects.toMatchObject({ status: 422, code: "personal_data" });
+    await expect(repoFor(CLERK_A).confirmOcrFlag({ ...flagInput("Marion"), date: "2999-01-01" }, notEdited)).rejects.toBeInstanceOf(ZodError);
   });
 });
 

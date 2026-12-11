@@ -7,6 +7,8 @@ import { CURRENT_FOLDER_NAME, PanelSpec, exampleFoldersFor } from "@/lib/panels"
 import type { Folder } from "@/lib/panels";
 import { describePersonalData, findPersonalData } from "@/lib/pii";
 import { FolderInput, parseChangeEventInput, parseImportRow, parseNewFlagInput } from "@/lib/schemas";
+import type { NewFlagInput } from "@/lib/schemas";
+import { appendAuditEntry } from "../audit";
 import { appToday } from "../clock";
 import { LIMITS } from "../config";
 import { HttpError } from "../http";
@@ -15,7 +17,7 @@ import type { McpReader } from "../mcp/supabase-tokens";
 import { DbError, createSupabaseGateway } from "../supabase/gateway";
 import type { Gateway, Page } from "../supabase/gateway";
 import { createSupabaseServerClient } from "../supabase/server";
-import type { Repository } from "./types";
+import type { OcrEditedFields, Repository } from "./types";
 
 // The production repository. Every statement runs as the signed-in person (their own token, never the
 // service role key), so the row level security policies in supabase/migrations decide what happens.
@@ -44,7 +46,7 @@ const LeanRow = z.object({
   form: z.enum(FORMS as [Form, ...Form[]]),
   tags: z.array(z.enum([...TAGS, NEEDS_REVIEW])),
   outcome: z.enum(OUTCOMES),
-  source: z.enum(["sample", "clerk", "import"]),
+  source: z.enum(["sample", "clerk", "import", "ocr_intake"]),
   batch_id: z.string().nullable(),
   created_by: z.string().nullable(),
   created_at: Timestamp,
@@ -258,7 +260,32 @@ export function createGatewayRepository(session: SessionUser, gateway: Gateway, 
     return readRows(FolderRow, rows, "workspace_folders").map(toFolder);
   }
 
-  return {
+  /** Shared body of createFlag and confirmOcrFlag: same validation, county rule and personal-data check,
+   *  differing only in the saved flag's source. Not wrapped in `guarded` itself; each caller does that. */
+  async function insertFlag(input: NewFlagInput, source: "clerk" | "ocr_intake"): Promise<FlagRecord> {
+    const data = parseNewFlagInput(input, today());
+    assertCanWrite([data.county]);
+    assertNoPersonalData(data.note);
+    const rows = await gateway.insert(
+      "filing_flags",
+      {
+        county: data.county,
+        filed_on: data.date,
+        case_type: data.caseType,
+        form: data.form,
+        tags: data.tags,
+        outcome: data.outcome,
+        note: data.note ?? null,
+        source,
+        created_by: session.id,
+      },
+      LEAN_COLUMNS,
+    );
+    // The note is not read back: nobody has select access to that column. It is what was just saved.
+    return { ...toLeanFlag(writtenRow(LeanRow, rows, "filing_flags")), note: data.note ?? null, reason: null };
+  }
+
+  const repository: Repository = {
     listFlags: () =>
       guarded(async () => {
         const rows = await readAll((range, count) => gateway.select("flags_lean", LEAN_COLUMNS, { order: BY_SEQ, range, count }));
@@ -279,28 +306,21 @@ export function createGatewayRepository(session: SessionUser, gateway: Gateway, 
         return readRows(FullRow, rows, "needs_review_flags").map(toFlagRecord);
       }),
 
-    createFlag: (input) =>
+    createFlag: (input) => guarded(() => insertFlag(input, "clerk")),
+
+    confirmOcrFlag: (input, edited: OcrEditedFields) =>
       guarded(async () => {
-        const data = parseNewFlagInput(input, today());
-        assertCanWrite([data.county]);
-        assertNoPersonalData(data.note);
-        const rows = await gateway.insert(
-          "filing_flags",
-          {
-            county: data.county,
-            filed_on: data.date,
-            case_type: data.caseType,
-            form: data.form,
-            tags: data.tags,
-            outcome: data.outcome,
-            note: data.note ?? null,
-            source: "clerk",
-            created_by: session.id,
-          },
-          LEAN_COLUMNS,
-        );
-        // The note is not read back: nobody has select access to that column. It is what was just saved.
-        return { ...toLeanFlag(writtenRow(LeanRow, rows, "filing_flags")), note: data.note ?? null, reason: null };
+        const flag = await insertFlag(input, "ocr_intake");
+        // Booleans only, never the OCR draft's raw text: which of its fields the clerk changed before
+        // confirming, for the audit trail per AGENTS.md's auditability rule.
+        await appendAuditEntry(repository, session, "flag.confirm_ocr", "flag", flag.id, {
+          dateEdited: edited.date,
+          countyEdited: edited.county,
+          caseTypeEdited: edited.caseType,
+          formEdited: edited.form,
+          reasonEdited: edited.reason,
+        });
+        return flag;
       }),
 
     createFlags: (rows, batchName) =>
@@ -444,6 +464,7 @@ export function createGatewayRepository(session: SessionUser, gateway: Gateway, 
         return readRows(AuditRow, rows, "audit_log").map(toAuditEntry);
       }),
   };
+  return repository;
 }
 
 function toChangeEvent(row: z.output<typeof EventRow>): ChangeEvent {
@@ -480,6 +501,7 @@ export function createTokenRepository(reader: McpReader): Repository {
     listMyRecent: refuse,
     listNeedsReview: refuse,
     createFlag: refuse,
+    confirmOcrFlag: refuse,
     createFlags: refuse,
     softDeleteFlag: refuse,
     restoreFlag: refuse,
