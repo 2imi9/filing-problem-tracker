@@ -19,7 +19,25 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 2. **Tag a filing**, for clerks. Pick the county, case type and form, type a short note, accept or change the suggested problem, and save. No names or case numbers.
 3. **Import**, for past filings. Paste or upload a spreadsheet export with any column names. Each typed reason is sorted into the same problem list, and names, phone numbers, emails and case numbers are masked.
 
-It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the Import tab shows how it could later read from the court data warehouse or an e-filing link.
+## How it fits
+
+It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the dotted lines are planned.
+
+```mermaid
+flowchart LR
+  O["Odyssey"] -- "CSV export" --> I
+  W["Court data warehouse"] -. planned .-> I
+  F["E-filing"] -. planned .-> I
+  C(["Clerk"]) --> T
+  subgraph cfa["Court Filing Analytics"]
+    I["Import"] --> D
+    T["Tag a filing"] --> D
+    D[("Tagged filings")] --> B["Dashboard"]
+  end
+  B --> L(["Court leaders"])
+```
+
+On Tag and Import, Kev-0.8B suggests a problem from a fixed list, and names and case numbers are removed before anything is saved.
 
 ## What's where
 
