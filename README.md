@@ -13,16 +13,35 @@ A small web tool for Indiana trial courts. Clerks tag why a filing from someone 
 
 ## What it does
 
-- **Dashboard.** The demo opens here, in five tabs (Overview, Problems, Counties, Forms, Over time), each section with a one-line "helps you" note. It covers a made-up sample across 83 of Indiana's 92 counties (~90% of the state), with quantile county map shading and hover readouts, county benchmarks, outcomes by problem and co-occurring problems, a sortable/searchable county table with side-by-side comparison, expandable form breakdowns, a monthly trend chart and time-of-day rejection shares, cross-filtering with shareable URLs, light/dark themes, before/after change impact (in counts or shares sent back, with rest-of-state comparison), and CSV or PDF exports.
-- **Before and after.** Whether a change, such as a revised form, reduced a problem.
-- **Tag a filing.** A clerk picks the county, date, case type and form, types a short note (with live personal-data warnings), accepts or changes the suggested problem (or uses number-key shortcuts), and saves with Undo. No names or case numbers.
-- **Import past filings.** Paste, drop, or upload a spreadsheet export with any column names, try the made-up Odyssey-style export, or preview a simulated Odyssey sync from the planned Odyssey & e-filing connection panel. The tool sorts each typed reason into the same problem list (deduplicating identical reasons before calling Kev), supports status filtering and bulk hand fixes, exports cleaned CSVs, masks names, phone numbers, emails and case numbers as a mosaic, and lets the dashboard show only those rows.
+<img src="docs/assets/demo-dashboard.png" alt="The Dashboard tab: filters, an Indiana county map shaded by filings sent back, the top problems and a chart by month." width="820">
 
-It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the Import step shows how it could later read from the court data warehouse or an e-filing link.
+1. **Dashboard**, for court leaders. Which problems send filings back, in which counties and on which forms, and whether a change such as a revised form helped. Click the map or a table to filter, then export a CSV or PDF.
+2. **Tag a filing**, for clerks. Pick the county, case type and form, type a short note, accept or change the suggested problem, and save. No names or case numbers.
+3. **Import**, for past filings. Paste or upload a spreadsheet export with any column names. Each typed reason is sorted into the same problem list, and names, phone numbers, emails and case numbers are masked.
+
+## How it fits
+
+It sits next to Odyssey and e-filing and never connects to them. Today it reads a CSV export; the dotted lines are planned.
+
+```mermaid
+flowchart LR
+  O["Odyssey"] -- "CSV export" --> I
+  W["Court data warehouse"] -. planned .-> I
+  F["E-filing"] -. planned .-> I
+  C(["Clerk"]) --> T
+  subgraph cfa["Court Filing Analytics"]
+    I["Import"] --> D
+    T["Tag a filing"] --> D
+    D[("Tagged filings")] --> B["Dashboard"]
+  end
+  B --> L(["Court leaders"])
+```
+
+On Tag and Import, Kev-0.8B suggests a problem from a fixed list, and names and case numbers are removed before anything is saved.
 
 ## What's where
 
-The repo has two parts. The **demo** is the page behind the live link, and it is where new features land first. The **app** is the same tool built with Next.js, sign-in and a database; it is not deployed.
+The repo has two parts. The **demo** is the page behind the live link, and it is where new features land first. The **app** is the same tool built with Next.js, sign-in and a database, plus a page that reads a scanned PDF filing for a clerk to check. It is not deployed, so changes to it do not show on the live link.
 
 | Folder | What it holds |
 |---|---|
